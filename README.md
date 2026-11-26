@@ -1,8 +1,7 @@
-# cheapestgo-admin
+# cheapestgo-staff
 
-The staff console — back office and support desk in one application, with permissions deciding
-who sees what. Despite the repository name it is not admin-only: a Support Agent signs in here
-too and lands on the inbox.
+Back office and support desk in one application, with permissions deciding who sees what. An
+admin sees every section; a support agent signs in to the same build and lands on the inbox.
 
 The storefront and the customer chat widget stay in `cheapestgo-app-v2`. Both read the same
 api-v2.
