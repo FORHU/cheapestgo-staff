@@ -3,34 +3,49 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { NAV } from '@/shared/nav/sections';
+import { navFor } from '@/shared/nav/sections';
+import { useSession } from '@/shared/auth/useSession';
+import { useDeskStream } from '@/features/support/hooks/useDeskStream';
+import { StreamStatus } from '@/features/support/components/StreamStatus';
 import { cn } from '@/shared/lib/utils';
 
 /**
- * The back office: sections on the left, one of them on the right.
+ * One console, two populations, decided by what the signed-in staff member may do.
  *
- * No live connection here, deliberately. This console reads; it does not watch. The support
- * desk holds a stream because an Agent is waiting on a queue — an Admin looking something up
- * is not, and a second always-open stream per signed-in Admin costs the API real connections
- * to show numbers nobody is staring at. Anything that genuinely needs to be live can open one
- * for itself, scoped to its own screen.
+ * An Admin sees every group; a Support Agent sees Support and the bookings they need to answer
+ * questions about, and is not shown a Payments row at all. Same build, same deploy, same inbox
+ * component — which is the whole reason this is one repository rather than two.
  */
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
+    const { can, loading } = useSession();
+
+    const groups = navFor(can);
+
+    // Held open only for the people who work a queue. An Agent is waiting on it; a Finance
+    // Manager reading a refund is not, and a stream per signed-in admin costs the API real
+    // connections to keep a number current that nobody is watching.
+    const watching = can('support.conversations.reply');
 
     return (
         <div className="grid h-dvh grid-cols-[16rem_1fr] overflow-hidden">
             <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto border-r p-4">
-                <Link href="/" className="px-2 text-sm font-semibold">CheapestGo Admin</Link>
+                <div className="flex items-center justify-between gap-2 px-2">
+                    <Link href="/" className="text-sm font-semibold">CheapestGo Staff</Link>
+                    {watching && <DeskWatch />}
+                </div>
 
-                <nav className="space-y-5">
-                    {NAV.map((group) => (
+                {/* Nothing is drawn until it is known what may be drawn. A sidebar that renders
+                    everything and then removes rows shows an Agent the Payments tab for a frame. */}
+                {loading
+                    ? <p className="px-2 text-xs text-muted-foreground">Loading…</p>
+                    : groups.map(group => (
                         <div key={group.label} className="space-y-1">
                             <h2 className="px-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                                 {group.label}
                             </h2>
                             <ul>
-                                {group.sections.map((s) => {
+                                {group.sections.map(s => {
                                     const href   = `/${s.slug}`;
                                     const active = pathname === href || (s.slug !== '' && pathname.startsWith(`${href}/`));
                                     return (
@@ -44,8 +59,8 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
                                                 )}
                                             >
                                                 {s.label}
-                                                {/* Said plainly rather than hidden: a link that goes nowhere useful
-                                                    is better labelled than discovered. */}
+                                                {/* Said plainly rather than hidden: a link that goes nowhere
+                                                    useful is better labelled than discovered. */}
                                                 {!s.built && <span className="text-xs text-muted-foreground">soon</span>}
                                             </Link>
                                         </li>
@@ -54,10 +69,27 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
                             </ul>
                         </div>
                     ))}
-                </nav>
+
+                {!loading && groups.length === 0 && (
+                    <p className="px-2 text-xs text-muted-foreground">
+                        This account has no staff permissions.
+                    </p>
+                )}
             </aside>
 
             <main className="min-h-0 overflow-y-auto">{children}</main>
         </div>
     );
+}
+
+/**
+ * The live connection, held by the layout rather than by the inbox.
+ *
+ * It has to survive navigating between conversations: opened inside a page it would be torn
+ * down and re-established on every click, and each reconnect throws the desk cache away by
+ * design. Its own component so the hook runs only for people entitled to a stream.
+ */
+function DeskWatch() {
+    const state = useDeskStream();
+    return <StreamStatus state={state} />;
 }

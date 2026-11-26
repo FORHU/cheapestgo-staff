@@ -1,9 +1,16 @@
+import type { Permission } from '@/shared/auth/permissions';
+
 /**
- * What this console covers.
+ * What this console covers, and who sees each part of it.
  *
  * One list, because the sidebar, the page titles and the stub for anything unbuilt all have to
  * agree about what exists. A section named in two places is a section that eventually differs
  * in one of them.
+ *
+ * `needs` is what makes one console serve both populations. A Support Agent signing in sees
+ * Support and the bookings they need to answer questions about, and no Payments row at all —
+ * not a greyed one, not one that 403s on arrival. The permission is the same string the API
+ * checks, so the two cannot drift into disagreeing about who may do what.
  *
  * `built: false` is not a roadmap. It is how `[section]/page.tsx` tells the difference between
  * a section nobody has written yet and a URL somebody mistyped — the first deserves an
@@ -12,6 +19,8 @@
 export interface Section {
     slug:  string;
     label: string;
+    /** The permission that makes this section visible. No permission, no row. */
+    needs: Permission;
     /** One line, shown on the stub. Say what the screen is for, not what it will look like. */
     blurb: string;
     built: boolean;
@@ -26,51 +35,57 @@ export const NAV: SectionGroup[] = [
     {
         label: 'Overview',
         sections: [
-            { slug: '',          label: 'Dashboard',  blurb: 'Where the day stands.', built: true },
-            { slug: 'analytics', label: 'Analytics',  blurb: 'Traffic and conversion across both brands.', built: false },
-            { slug: 'revenue',   label: 'Revenue',    blurb: 'What was earned, by product and by brand.', built: false },
+            { slug: '',          label: 'Dashboard', needs: 'dashboard.view', blurb: 'Where the day stands.', built: true },
+            { slug: 'analytics', label: 'Analytics', needs: 'reports.view',   blurb: 'Traffic and conversion across both brands.', built: false },
+            { slug: 'revenue',   label: 'Revenue',   needs: 'reports.view',   blurb: 'What was earned, by product and by brand.', built: false },
+        ],
+    },
+    {
+        label: 'Support',
+        sections: [
+            { slug: 'support', label: 'Inbox', needs: 'support.conversations.view', blurb: 'Customer conversations, live.', built: true },
         ],
     },
     {
         label: 'Commerce',
         sections: [
-            { slug: 'bookings',       label: 'Bookings',       blurb: 'Every reservation, across hotels, flights and golf.', built: false },
-            { slug: 'payments',       label: 'Payments',       blurb: 'Charges and refunds as Stripe reports them.', built: false },
-            { slug: 'reconciliation', label: 'Reconciliation', blurb: 'Charges that succeeded with no booking behind them.', built: false },
+            { slug: 'bookings',       label: 'Bookings',       needs: 'bookings.view', blurb: 'Every reservation, across hotels, flights and golf.', built: false },
+            { slug: 'payments',       label: 'Payments',       needs: 'payments.view', blurb: 'Charges and refunds as Stripe reports them.', built: false },
+            { slug: 'reconciliation', label: 'Reconciliation', needs: 'payments.view', blurb: 'Charges that succeeded with no booking behind them.', built: false },
         ],
     },
     {
         label: 'Catalogue',
         sections: [
-            { slug: 'deals',        label: 'Deals',        blurb: 'Curated offers the landing pages read.', built: false },
-            { slug: 'destinations', label: 'Destinations', blurb: 'The places we present, and their content.', built: false },
-            { slug: 'golf',         label: 'Golf',         blurb: 'Courses, tee times and their bookings.', built: false },
-            { slug: 'reviews',      label: 'Reviews',      blurb: 'What guests said, as the supplier sends it.', built: false },
+            { slug: 'deals',        label: 'Deals',        needs: 'suppliers.view', blurb: 'Curated offers the landing pages read.', built: false },
+            { slug: 'destinations', label: 'Destinations', needs: 'suppliers.view', blurb: 'The places we present, and their content.', built: false },
+            { slug: 'golf',         label: 'Golf',         needs: 'bookings.view',  blurb: 'Courses, tee times and their bookings.', built: false },
+            { slug: 'reviews',      label: 'Reviews',      needs: 'suppliers.view', blurb: 'What guests said, as the supplier sends it.', built: false },
         ],
     },
     {
         label: 'Suppliers',
         sections: [
-            { slug: 'suppliers',   label: 'Health',      blurb: 'Whether each supplier is answering, and how fast.', built: false },
-            { slug: 'travelgatex', label: 'TravelgateX', blurb: 'Hotel supply: credentials, context, and what it returns.', built: false },
-            { slug: 'duffel',      label: 'Duffel',      blurb: 'Flight supply, including the balance that stops sales.', built: false },
+            { slug: 'suppliers',   label: 'Health',      needs: 'suppliers.view',   blurb: 'Whether each supplier is answering, and how fast.', built: false },
+            { slug: 'travelgatex', label: 'TravelgateX', needs: 'suppliers.manage', blurb: 'Hotel supply: credentials, context, and what it returns.', built: false },
+            { slug: 'duffel',      label: 'Duffel',      needs: 'suppliers.manage', blurb: 'Flight supply, including the balance that stops sales.', built: false },
         ],
     },
     {
         label: 'People',
         sections: [
-            { slug: 'customers', label: 'Customers', blurb: 'Accounts, their trips and their history.', built: false },
-            { slug: 'users',     label: 'Staff',     blurb: 'Who works here and what they may do.', built: false },
-            { slug: 'support',   label: 'Support',   blurb: 'Conversations, read-only. Answering happens on the support host.', built: true },
+            { slug: 'customers', label: 'Customers', needs: 'users.view', blurb: 'Accounts, their trips and their history.', built: false },
+            { slug: 'users',     label: 'Staff',     needs: 'staff.view', blurb: 'Who works here and what they may do.', built: false },
         ],
     },
     {
         label: 'Platform',
         sections: [
-            { slug: 'mobile',        label: 'Mobile',        blurb: 'Release state and what each build shipped with.', built: false },
-            { slug: 'communication', label: 'Communication', blurb: 'Email and notification templates.', built: false },
-            { slug: 'crons',         label: 'Scheduled work', blurb: 'What runs, when it last ran, and what it said.', built: false },
-            { slug: 'settings',      label: 'Settings',      blurb: 'Branding and configuration, per brand.', built: false },
+            { slug: 'audit',         label: 'Audit log',      needs: 'audit_logs.view',        blurb: 'Who did what, including the attempts that were refused.', built: false },
+            { slug: 'mobile',        label: 'Mobile',         needs: 'system_settings.manage', blurb: 'Release state and what each build shipped with.', built: false },
+            { slug: 'communication', label: 'Communication',  needs: 'system_settings.manage', blurb: 'Email and notification templates.', built: false },
+            { slug: 'crons',         label: 'Scheduled work', needs: 'system_settings.manage', blurb: 'What runs, when it last ran, and what it said.', built: false },
+            { slug: 'settings',      label: 'Settings',       needs: 'system_settings.manage', blurb: 'Branding and configuration, per brand.', built: false },
         ],
     },
 ];
@@ -79,3 +94,26 @@ const BY_SLUG = new Map(NAV.flatMap(g => g.sections).map(s => [s.slug, s]));
 
 /** Null for a slug this console has never heard of — which is a 404, not a stub. */
 export const sectionFor = (slug: string): Section | null => BY_SLUG.get(slug) ?? null;
+
+/**
+ * The navigation as one person sees it, with empty groups dropped.
+ *
+ * A Support Agent is left with two rows, which is the point: the console is the same build for
+ * everyone and a different place to work depending on who signed in.
+ */
+export function navFor(can: (p: Permission) => boolean): SectionGroup[] {
+    return NAV
+        .map(g => ({ ...g, sections: g.sections.filter(s => can(s.needs)) }))
+        .filter(g => g.sections.length > 0);
+}
+
+/**
+ * Where to send someone after sign-in: the first thing they are allowed to see.
+ *
+ * An Agent must not land on the dashboard. They cannot see it, so the console would open on a
+ * refusal — which reads as being locked out of the tool they were told to use.
+ */
+export function landingFor(can: (p: Permission) => boolean): string {
+    const first = navFor(can)[0]?.sections[0];
+    return first ? `/${first.slug}` : '/no-access';
+}

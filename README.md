@@ -1,10 +1,11 @@
 # cheapestgo-admin
 
-The back office. Serves `admin.cheapestgo.com`.
+The staff console — back office and support desk in one application, with permissions deciding
+who sees what. Despite the repository name it is not admin-only: a Support Agent signs in here
+too and lands on the inbox.
 
-The agent desk lives in [`cheapestgo-support`](https://github.com/FORHU/cheapestgo-support);
-the storefront and the customer chat widget stay in `cheapestgo-app-v2`. All three read the
-same api-v2.
+The storefront and the customer chat widget stay in `cheapestgo-app-v2`. Both read the same
+api-v2.
 
 See [CONTEXT.md](./CONTEXT.md) for the language this repo uses.
 
@@ -16,33 +17,53 @@ cp .env.example .env.local   # point API_ORIGIN at your api-v2
 pnpm dev                     # http://localhost:3100
 ```
 
+You need api-v2 running. The console is an empty shell without it, and the sidebar will be
+empty until `/auth/me` answers with a staff role.
+
 ## How it is put together
 
-Same base as `cheapestgo-support` — **Next 15 App Router, shadcn (new-york), Tailwind 4,
-TanStack Query**, a host-scoped `__Host-access_token`, and `/api/v2` proxied same-origin so a
-`sameSite: 'strict'` cookie is actually carried. If you have worked in that repo, this one will
-not surprise you.
+**Next 15 App Router, shadcn (new-york), Tailwind 4, TanStack Query.** Tailwind 4 has no config
+file — the theme is in `src/app/globals.css`, which is why `components.json` leaves
+`tailwind.config` empty. `pnpm dlx shadcn@latest add <component>` lands things in
+`src/shared/components/ui`.
 
-Two deliberate differences:
+**The API is same-origin.** `next.config.ts` rewrites `/api/v2/*` to `API_ORIGIN`. The session
+cookie is `sameSite: 'strict'`, so a call to another origin would not carry it and every read
+would be anonymous.
 
-**No stream.** The support desk holds an open `EventSource` because an Agent waits on a queue.
-An Admin looking something up is not waiting, and a stream per signed-in Admin costs the API
-real connections to keep numbers current that nobody is watching. Queries here are stale after
-thirty seconds and refetch on focus. Anything that genuinely needs to be live can open a stream
-scoped to its own screen.
+**Permissions decide what is drawn.** `src/shared/auth/permissions.ts` maps a role to the
+permission strings the API also checks; `useSession` reads the role from `/auth/me` — never
+from the token, which predates `support_agent` and would report an Agent as `user`.
 
-**Support is read-only.** `oversight.api.ts` has no `reply`, `assign` or `resolve`, and that
-absence is the design rather than an omission. The API refuses those writes from here anyway;
-the client is shaped to make the intent obvious.
+This is not enforcement. It decides which rows appear and whether a reply box is rendered. The
+API decides what may actually happen. The reason it exists at all is that a Support Agent shown
+a Payments tab that 403s on arrival learns the app is broken rather than that the screen is not
+theirs.
+
+**Realtime is an invalidation, not a cache write.** api-v2's stream sends
+`{ conversationId, messageId }` and no content — a late reader sees current rows rather than a
+replayed buffer, and a long message never crosses the wire twice. `useDeskStream` turns each
+event into `invalidateQueries`, and a reconnect invalidates everything, because an
+`EventSource` says nothing about what it missed.
+
+That hook is the load-bearing piece, and it is opened once in the console layout, only for
+people who can reply. Read it before changing how anything updates.
 
 ## Sections
 
-`src/shared/nav/sections.ts` is the information architecture — the sidebar, the titles and the
-stub for anything unbuilt all read from it. Two of the sections are marked `built: true` — the dashboard and support;
-the rest render a stub saying so.
+`src/shared/nav/sections.ts` is the information architecture — the sidebar, the titles, the
+stubs and the permission gate all read from it.
 
 To build one, add `src/app/(console)/<slug>/page.tsx` and flip `built` to `true`. A static
 route takes precedence over the `[section]` catch-all, so nothing else needs editing.
 
-A slug the navigation has never heard of is a 404, not a stub — a mistyped URL and an unwritten
-screen are different answers.
+A slug the navigation has never heard of returns 404 rather than a stub. A mistyped URL and an
+unwritten screen are different answers.
+
+## What is deliberately not here
+
+- **Sign-in.** A shell at `/login`. It ends with api-v2 setting `__Host-access_token` on this
+  origin.
+- **Attachments, assignment, internal notes, resolve.** The API client has them; no screens yet.
+- **Anything AI.** `SenderType` has room for a turn nobody typed and `Thread` renders one
+  distinctly. Nothing produces one.
