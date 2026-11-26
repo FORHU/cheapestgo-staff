@@ -1,0 +1,40 @@
+import { NextResponse, type NextRequest } from 'next/server';
+
+/**
+ * The door.
+ *
+ * Two cookie names, because api-v2 issues `__Host-access_token` wherever the cookie is
+ * `Secure` and plain `access_token` where it cannot be — which is local development over
+ * http, since the `__Host-` prefix is refused without TLS. Checking only the prefixed name
+ * would make every local session look signed out.
+ *
+ * This checks *presence*, not validity. It decides who is sent to the sign-in page; the API
+ * decides what anyone may actually do, per action. A middleware that tried to verify the
+ * token would be a second opinion about authority, and the two would eventually disagree.
+ */
+const SESSION_COOKIES = ['__Host-access_token', 'access_token'] as const;
+
+/** Reachable without a session. Everything else is behind it. */
+const PUBLIC_PATHS = ['/login'];
+
+export function middleware(req: NextRequest) {
+    const { pathname } = req.nextUrl;
+
+    if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+        return NextResponse.next();
+    }
+
+    const signedIn = SESSION_COOKIES.some((name) => req.cookies.has(name));
+    if (signedIn) return NextResponse.next();
+
+    // Where they were going, so the sign-in can put them back there rather than at the inbox.
+    const login = new URL('/login', req.url);
+    if (pathname !== '/') login.searchParams.set('next', pathname + req.nextUrl.search);
+    return NextResponse.redirect(login);
+}
+
+export const config = {
+    // The API proxy is excluded deliberately: a 401 from api-v2 is a better answer to an
+    // expired session than a 307 to an HTML page that a fetch cannot read.
+    matcher: ['/((?!api/v2|_next/static|_next/image|favicon.ico).*)'],
+};

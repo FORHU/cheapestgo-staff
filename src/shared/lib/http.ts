@@ -1,0 +1,34 @@
+import { env } from '@/shared/lib/env';
+
+/**
+ * Every call carries the session cookie, because every call is same-origin (next.config.ts).
+ *
+ * `credentials: 'include'` is stated rather than relied upon: the default is `same-origin`,
+ * which happens to be correct here, and would silently stop being correct the day someone
+ * points `NEXT_PUBLIC_API_URL` at another host.
+ */
+export class ApiError extends Error {
+    constructor(readonly status: number, message: string, readonly code?: string) {
+        super(message);
+        this.name = 'ApiError';
+    }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(`${env.NEXT_PUBLIC_API_URL}${path}`, {
+        ...init,
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    });
+
+    const body = await res.json().catch(() => null) as { message?: string; error?: string } | null;
+    if (!res.ok) {
+        throw new ApiError(res.status, body?.message ?? `Request failed (${res.status})`, body?.error);
+    }
+    return body as T;
+}
+
+export const http = {
+    get:  <T>(path: string)               => request<T>(path),
+    post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }),
+};
