@@ -1,12 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { navFor } from '@/shared/nav/sections';
 import { useSession } from '@/shared/auth/useSession';
 import { useDeskStream } from '@/features/support/hooks/useDeskStream';
 import { StreamStatus } from '@/features/support/components/StreamStatus';
+import { http } from '@/shared/lib/http';
+import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
 /**
@@ -18,9 +21,20 @@ import { cn } from '@/shared/lib/utils';
  */
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
+    const router = useRouter();
+    const queryClient = useQueryClient();
     const { can, loading } = useSession();
 
     const groups = navFor(can);
+
+    const signOut = async () => {
+        // Best-effort: whether or not api-v2 answers, clearing the cache and leaving for
+        // /login is the right outcome either way — a signed-out console must never keep
+        // showing a stale session because the logout call itself failed.
+        await http.post('/auth/logout').catch(() => {});
+        queryClient.clear();
+        router.replace('/login');
+    };
 
     // Held open only for the people who work a queue. An Agent is waiting on it; a Finance
     // Manager reading a refund is not, and a stream per signed-in admin costs the API real
@@ -75,6 +89,12 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
                         This account has no staff permissions.
                     </p>
                 )}
+
+                <div className="mt-auto border-t pt-2">
+                    <Button variant="ghost" size="sm" className="w-full justify-start px-2" onClick={signOut}>
+                        Sign out
+                    </Button>
+                </div>
             </aside>
 
             <main className="min-h-0 overflow-y-auto">{children}</main>
