@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { http } from '@/shared/lib/http';
-import { holds, permissionsFor, type Permission } from '@/shared/auth/permissions';
+import { holds, resolvePermissions, type Permission } from '@/shared/auth/permissions';
 
 interface StaffUser {
     id:       string;
@@ -17,6 +17,12 @@ interface StaffUser {
      * built for them.
      */
     role:     string | null;
+    /**
+     * What the API says this role may do (#107), read the same way `role` is: fresh from the
+     * database on every call. Optional only so a response from before this field existed
+     * doesn't break the type — `resolvePermissions` is what actually falls back for that case.
+     */
+    permissions?: readonly string[];
 }
 
 /**
@@ -35,7 +41,7 @@ export function useSession() {
         retry: false,   // a 401 is an answer, not a failure to retry
     });
 
-    const granted = permissionsFor(query.data?.role);
+    const granted = resolvePermissions(query.data?.permissions, query.data?.role);
 
     return {
         user:    query.data ?? null,
