@@ -117,7 +117,7 @@ export function LoginForm() {
             {/* A real navigation, not a fetch — same-origin so api-v2 sees this host's request
                and knows where the signed-in cookie belongs (see api-v2's /auth/google). */}
             <Button asChild variant="outline" className="w-full">
-                <a href={`${env.NEXT_PUBLIC_API_URL}/google`}>Sign in with Google</a>
+                <a href={`${env.NEXT_PUBLIC_API_URL}/auth/google`}>Sign in with Google</a>
             </Button>
         </div>
     );
