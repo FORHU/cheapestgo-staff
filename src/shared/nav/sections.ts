@@ -49,17 +49,17 @@ export const NAV: SectionGroup[] = [
     {
         label: 'Commerce',
         sections: [
-            { slug: 'bookings',       label: 'Bookings',       needs: 'bookings.view', blurb: 'Every reservation, across hotels, flights and golf.', built: false },
-            { slug: 'payments',       label: 'Payments',       needs: 'payments.view', blurb: 'Charges and refunds as Stripe reports them.', built: false },
+            { slug: 'bookings',       label: 'Bookings',       needs: 'bookings.view', blurb: 'Every reservation, across hotels, flights and golf.', built: true },
+            { slug: 'payments',       label: 'Payments',       needs: 'payments.view', blurb: 'Charges and refunds as Stripe reports them.', built: true },
             { slug: 'reconciliation', label: 'Reconciliation', needs: 'payments.view', blurb: 'Charges that succeeded with no booking behind them.', built: false },
         ],
     },
     {
         label: 'Catalogue',
         sections: [
-            { slug: 'deals',        label: 'Deals',        needs: 'suppliers.view', blurb: 'Curated offers the landing pages read.', built: false },
-            { slug: 'destinations', label: 'Destinations', needs: 'suppliers.view', blurb: 'The places we present, and their content.', built: false },
-            { slug: 'golf',         label: 'Golf',         needs: 'bookings.view',  blurb: 'Courses, tee times and their bookings.', built: false },
+            { slug: 'deals',        label: 'Deals',        needs: 'suppliers.view', blurb: 'Curated offers the landing pages read.', built: true },
+            { slug: 'destinations', label: 'Destinations', needs: 'suppliers.view', blurb: 'The places we present, and their content.', built: true },
+            { slug: 'golf',         label: 'Golf',         needs: 'bookings.view',  blurb: 'Courses, tee times and their bookings.', built: true },
             { slug: 'reviews',      label: 'Reviews',      needs: 'suppliers.view', blurb: 'What guests said, as the supplier sends it.', built: false },
         ],
     },
@@ -74,14 +74,14 @@ export const NAV: SectionGroup[] = [
     {
         label: 'People',
         sections: [
-            { slug: 'customers', label: 'Customers', needs: 'users.view', blurb: 'Accounts, their trips and their history.', built: false },
-            { slug: 'users',     label: 'Staff',     needs: 'staff.view', blurb: 'Who works here and what they may do.', built: false },
+            { slug: 'customers', label: 'Customers', needs: 'users.view', blurb: 'Accounts, their trips and their history.', built: true },
+            { slug: 'users',     label: 'Staff',     needs: 'staff.view', blurb: 'Who works here and what they may do.', built: true },
         ],
     },
     {
         label: 'Platform',
         sections: [
-            { slug: 'audit',         label: 'Audit log',      needs: 'audit_logs.view',        blurb: 'Who did what, including the attempts that were refused.', built: false },
+            { slug: 'audit',         label: 'Audit log',      needs: 'audit_logs.view',        blurb: 'Who did what, including the attempts that were refused.', built: true },
             { slug: 'mobile',        label: 'Mobile',         needs: 'system_settings.manage', blurb: 'Release state and what each build shipped with.', built: false },
             { slug: 'communication', label: 'Communication',  needs: 'system_settings.manage', blurb: 'Email and notification templates.', built: false },
             { slug: 'crons',         label: 'Scheduled work', needs: 'system_settings.manage', blurb: 'What runs, when it last ran, and what it said.', built: false },

@@ -1,0 +1,35 @@
+/**
+ * One row of `GET /admin/bookings`.
+ *
+ * A hotel and a flight live in separate tables with different column names — a hotel is
+ * identified by `booking_id` and a flight by `pnr`, and a flight's real charge is
+ * `charged_price` where a hotel's is `total_price`. api-v2 flattens both into this one shape
+ * in `lib/admin/normaliseBooking.ts`, which is tested there precisely so the contract a client
+ * declares is one the server meets. These names are that contract.
+ */
+export type BookingType = 'hotel' | 'flight';
+
+export interface AdminBooking {
+    id:       string;
+    /** Empty string when the row has no user, never undefined — the API guarantees that. */
+    userId:   string;
+    type:     BookingType;
+    /** Free text from the database, `'unknown'` when the column is null. Not an enum. */
+    status:   string;
+    totalAmount: number;
+    currency: string;
+    /** Typed as `string | Date` server-side; it is always a string by the time JSON lands. */
+    createdAt: string;
+    /** `booking_id` for a hotel, `pnr` for a flight. Absent on a row that has neither. */
+    reference?: string;
+    /** Names the trip — "Hilton · 9 Sep – 11 Sep", or "PR 101 · MNL→NRT · 9 Sep · ABC123". */
+    summary?: string;
+}
+
+/** The endpoint answers with the page itself, not a `{ success, data }` envelope. */
+export interface BookingsPage {
+    bookings:   AdminBooking[];
+    total:      number;
+    page:       number;
+    totalPages: number;
+}
