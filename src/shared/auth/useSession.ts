@@ -22,7 +22,7 @@ interface StaffUser {
      * database on every call. Optional only so a response from before this field existed
      * doesn't break the type — `resolvePermissions` is what actually falls back for that case.
      */
-    permissions?: readonly string[];
+    permissions?: readonly string[] | null;
 }
 
 /**

@@ -41,6 +41,15 @@ describe('resolvePermissions', () => {
     it('falls back to nothing for an unrecognised role, same as permissionsFor', () => {
         expect(resolvePermissions(undefined, 'some-made-up-role')).toEqual([]);
     });
+
+    it('reads a null list as sent-but-empty, never as missing — admin must not get BY_ROLE', () => {
+        expect(resolvePermissions(null, 'admin')).toEqual([]);
+    });
+
+    it('grants nothing, and does not throw, when the field is not a list at all', () => {
+        const notAList = { 'users.manage': true } as unknown as readonly string[];
+        expect(resolvePermissions(notAList, 'admin')).toEqual([]);
+    });
 });
 
 describe('holds', () => {

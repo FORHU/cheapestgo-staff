@@ -115,9 +115,14 @@ export function holds(
  * exist here yet.
  */
 export function resolvePermissions(
-    apiPermissions: readonly string[] | undefined,
+    apiPermissions: readonly string[] | null | undefined,
     role: string | null | undefined,
 ): readonly Permission[] {
-    if (apiPermissions) return apiPermissions.filter(isPermission);
-    return permissionsFor(role);
+    if (apiPermissions === undefined) return permissionsFor(role);
+
+    // Sent, but not as a list — `null`, or anything else a JSON response can carry. Not a
+    // reason to reach for `BY_ROLE`: for `admin` that map is every permission there is, and
+    // handing those out because a field arrived malformed is the one outcome worth ruling
+    // out. The field was sent, so it was answered; this reads that answer as nothing.
+    return Array.isArray(apiPermissions) ? apiPermissions.filter(isPermission) : [];
 }

@@ -25,6 +25,12 @@ jobs:
       - name: Types
         run: pnpm typecheck
 
+      # The decision logic in `resolvePermissions` is the reason these exist: who may see
+      # what. Typecheck and build both pass with it inverted, so the suite has to run here
+      # or it is only documentation.
+      - name: Tests
+        run: pnpm test
+
       # The build is the check that matters: a Server Component importing a client-only hook
       # type-checks perfectly and fails here.
       - name: Build
