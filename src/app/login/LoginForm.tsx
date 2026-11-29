@@ -55,9 +55,23 @@ export function LoginForm() {
         e.preventDefault();
         setSubmitting(true);
         setError(null);
+
         try {
             await http.post('/auth/login', { email, password });
+        } catch (err) {
+            setError(err instanceof ApiError ? (CREDENTIAL_ERROR[err.code ?? ''] ?? err.message) : 'Something went wrong. Try again.');
+            setSubmitting(false);
+            return;
+        }
 
+        // Signed in from here down: api-v2 has set the cookie, so nothing below may report
+        // a failed sign-in. What follows only picks which screen to land on, and a console
+        // that answered "that email and password do not match" to someone already holding
+        // a session — who would then retype a password that worked — is a worse answer
+        // than landing them somewhere less specific.
+        const next = safeNext(searchParams.get('next'));
+
+        try {
             // The login response itself carries no permission list (#107 only widened
             // /auth/me) — read that directly rather than waiting on useSession's own
             // query to refetch, so the very next render already knows where to land.
@@ -67,11 +81,13 @@ export function LoginForm() {
             const granted = resolvePermissions(me.user.permissions, me.user.role);
             const can = (permission: Permission) => holds(granted, permission);
 
-            router.replace(safeNext(searchParams.get('next')) ?? landingFor(can));
-        } catch (err) {
-            setError(err instanceof ApiError ? (CREDENTIAL_ERROR[err.code ?? ''] ?? err.message) : 'Something went wrong. Try again.');
-        } finally {
-            setSubmitting(false);
+            router.replace(next ?? landingFor(can));
+        } catch {
+            // Nothing left to choose a screen with, so `/` chooses: (console)/page.tsx
+            // reads the session itself and redirects on what it finds. Cleared first so it
+            // reads fresh rather than trusting what this page's failed call left behind.
+            queryClient.clear();
+            router.replace(next ?? '/');
         }
     };
 
