@@ -36,7 +36,7 @@ export default function GolfPage() {
     const [pageSize, setPageSize] = useState(20);
     const [openId, setOpenId] = useState<string | null>(null);
 
-    const { data, isPending, isFetching, isError, error } = useGolfCourses(page, pageSize, query);
+    const { data, isPending, isFetching, isError, error } = useGolfCourses(page, pageSize, query, can('bookings.view'));
 
     // Nothing is drawn until it is known what may be drawn — the same rule as the sidebar.
     if (sessionLoading) return null;

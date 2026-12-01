@@ -21,11 +21,13 @@ export function useDeals<T extends Voucher | FlightDeal | HotelDeal>(
     tab: DealsTab,
     page: number,
     q: string,
+    enabled: boolean,
 ) {
     return useQuery<DealsPage<T>>({
         queryKey: dealKeys.list(tab, page, q),
         queryFn: () => fetchDeals<T>(tab, page, q),
         staleTime: 60_000,
         placeholderData: keepPreviousData,
+        enabled,
     });
 }

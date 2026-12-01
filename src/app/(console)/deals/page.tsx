@@ -45,7 +45,7 @@ export default function DealsPage() {
     const [page, setPage] = useState(1);
 
     const { data, isPending, isFetching, isError, error } =
-        useDeals<Voucher | FlightDeal | HotelDeal>(tab, page, query);
+        useDeals<Voucher | FlightDeal | HotelDeal>(tab, page, query, can('suppliers.view'));
 
     // Nothing is drawn until it is known what may be drawn — the same rule as the sidebar.
     if (sessionLoading) return null;

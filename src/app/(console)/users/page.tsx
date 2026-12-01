@@ -46,7 +46,7 @@ export default function StaffPage() {
     const [status, setStatus] = useState<StaffStatus>('any');
     const [page, setPage] = useState(1);
 
-    const { data, isPending, isError, error } = useStaff();
+    const { data, isPending, isError, error } = useStaff(can('staff.view'));
 
     /** Built from the roles actually returned, so the control never offers an empty filter. */
     const scopes = useMemo(() => {

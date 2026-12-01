@@ -49,7 +49,7 @@ export default function CustomersPage() {
     const [sort, setSort] = useState<CustomerView['sort']>('joined');
     const [page, setPage] = useState(1);
 
-    const { data, isPending, isError, error } = useCustomers();
+    const { data, isPending, isError, error } = useCustomers(can('users.view'));
 
     const shown = useMemo(() => {
         const all = data?.customers ?? [];

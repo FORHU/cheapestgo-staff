@@ -12,12 +12,13 @@ export const destinationKeys = {
 };
 
 /** `keepPreviousData` so paging or searching does not blank the table underneath. */
-export function useDestinations(page: number, pageSize: number, q: string) {
+export function useDestinations(page: number, pageSize: number, q: string, enabled: boolean) {
     return useQuery({
         queryKey: destinationKeys.list(page, pageSize, q),
         queryFn: () => api.fetchDestinations(page, pageSize, q),
         staleTime: 60_000,
         placeholderData: keepPreviousData,
+        enabled,
     });
 }
 

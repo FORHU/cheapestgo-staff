@@ -26,7 +26,7 @@ export default function BookingsPage() {
     const [query, setQuery] = useState('');   // what has been submitted
     const [page, setPage] = useState(1);
 
-    const { data, isPending, isFetching, isError, error } = useBookings(page, query);
+    const { data, isPending, isFetching, isError, error } = useBookings(page, query, can('bookings.view'));
 
     // Nothing is drawn until it is known what may be drawn — the same rule as the sidebar.
     if (sessionLoading) return null;

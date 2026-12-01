@@ -13,12 +13,13 @@ export const golfKeys = {
 };
 
 /** `keepPreviousData` so paging or searching does not blank the table underneath. */
-export function useGolfCourses(page: number, pageSize: number, q: string) {
+export function useGolfCourses(page: number, pageSize: number, q: string, enabled: boolean) {
     return useQuery({
         queryKey: golfKeys.courses(page, pageSize, q),
         queryFn: () => api.fetchCourses(page, pageSize, q),
         staleTime: 60_000,
         placeholderData: keepPreviousData,
+        enabled,
     });
 }
 

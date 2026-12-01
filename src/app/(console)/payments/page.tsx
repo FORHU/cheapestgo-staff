@@ -43,7 +43,7 @@ export default function PaymentsPage() {
     const [openId, setOpenId] = useState<string | null>(null);
 
     const filters = { search, product, currency, from, to, page };
-    const { data, isPending, isFetching, isError, error } = usePayments(filters);
+    const { data, isPending, isFetching, isError, error } = usePayments(filters, can('payments.view'));
 
     // Nothing is drawn until it is known what may be drawn — the same rule as the sidebar.
     if (sessionLoading) return null;

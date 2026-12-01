@@ -16,10 +16,11 @@ export const staffKeys = {
  * endpoints with different shapes, and a shared cache entry would hand one screen the other's
  * fields.
  */
-export function useStaff() {
+export function useStaff(enabled: boolean) {
     return useQuery({
         queryKey: staffKeys.list(),
         queryFn: fetchStaff,
         staleTime: 60_000,
+        enabled,
     });
 }

@@ -16,11 +16,12 @@ export const bookingKeys = {
  * the whole screen jumps — for data that is almost always already a page the reader just came
  * from. The old rows stay put and `isFetching` is what says a newer page is on its way.
  */
-export function useBookings(page: number, q: string) {
+export function useBookings(page: number, q: string, enabled: boolean) {
     return useQuery({
         queryKey:        bookingKeys.page(page, q),
         queryFn:         () => fetchBookings(page, q),
         staleTime:       60_000,
         placeholderData: keepPreviousData,
+        enabled,
     });
 }

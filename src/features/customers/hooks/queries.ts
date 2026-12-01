@@ -16,10 +16,11 @@ export const customerKeys = {
  * the cache, so nothing refetches when the reader narrows the list and there is no previous
  * page to hold on to.
  */
-export function useCustomers() {
+export function useCustomers(enabled: boolean) {
     return useQuery({
         queryKey: customerKeys.list(),
         queryFn: fetchCustomers,
         staleTime: 60_000,
+        enabled,
     });
 }

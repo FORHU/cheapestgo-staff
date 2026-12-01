@@ -13,12 +13,13 @@ export const paymentKeys = {
 };
 
 /** `keepPreviousData` so changing a filter or a page does not blank the table underneath. */
-export function usePayments(filters: PaymentFilters) {
+export function usePayments(filters: PaymentFilters, enabled: boolean) {
     return useQuery({
         queryKey: paymentKeys.list(filters),
         queryFn: () => api.fetchPayments(filters),
         staleTime: 60_000,
         placeholderData: keepPreviousData,
+        enabled,
     });
 }
 

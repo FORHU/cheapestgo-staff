@@ -37,7 +37,7 @@ export default function DestinationsPage() {
     const [adding, setAdding] = useState(false);
     const [created, setCreated] = useState<string | null>(null);
 
-    const { data, isPending, isFetching, isError, error } = useDestinations(page, pageSize, query);
+    const { data, isPending, isFetching, isError, error } = useDestinations(page, pageSize, query, can('suppliers.view'));
 
     // Nothing is drawn until it is known what may be drawn — the same rule as the sidebar.
     if (sessionLoading) return null;
