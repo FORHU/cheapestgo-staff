@@ -81,7 +81,7 @@ export const NAV: SectionGroup[] = [
     {
         label: 'Platform',
         sections: [
-            { slug: 'audit',         label: 'Audit log',      needs: 'audit_logs.view',        blurb: 'Who did what, including the attempts that were refused.', built: true },
+            { slug: 'audit',         label: 'Audit log',      needs: 'audit_logs.view',        blurb: 'Who did what, including the attempts that were refused.', built: false },
             { slug: 'mobile',        label: 'Mobile',         needs: 'system_settings.manage', blurb: 'Release state and what each build shipped with.', built: false },
             { slug: 'communication', label: 'Communication',  needs: 'system_settings.manage', blurb: 'Email and notification templates.', built: false },
             { slug: 'crons',         label: 'Scheduled work', needs: 'system_settings.manage', blurb: 'What runs, when it last ran, and what it said.', built: false },
