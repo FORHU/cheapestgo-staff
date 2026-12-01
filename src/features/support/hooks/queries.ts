@@ -13,12 +13,13 @@ import type { InboxFilter } from '@/features/support/types';
  * would hide a dead stream rather than surface it. If the desk stops updating, that is a
  * stream problem and it should look like one.
  */
-export function useInbox(filter: InboxFilter) {
+export function useInbox(filter: InboxFilter, enabled: boolean) {
     return useQuery({
         queryKey: deskKeys.inboxFilter(filter),
         queryFn:  () => api.fetchInbox(filter),
         // Long, because invalidation is pushed rather than guessed at.
         staleTime: 5 * 60_000,
+        enabled,
     });
 }
 

@@ -20,12 +20,13 @@ import type { InboxFilter, InboxRow } from '@/features/support/types';
  * navigation — and making it one would reload the layout, and with it the single
  * `EventSource` the whole console shares.
  */
-export function InboxList({ filter, selectedId, onOpen }: {
+export function InboxList({ filter, selectedId, onOpen, enabled }: {
     filter:     InboxFilter;
     selectedId: string | null;
     onOpen:     (id: string) => void;
+    enabled:    boolean;
 }) {
-    const { data, isPending, isError } = useInbox(filter);
+    const { data, isPending, isError } = useInbox(filter, enabled);
 
     if (isPending) {
         return (
