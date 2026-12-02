@@ -1,9 +1,12 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { usePathname, useRouter } from 'next/navigation';
 
 import { http } from '@/shared/lib/http';
 import { holds, resolvePermissions, type Permission } from '@/shared/auth/permissions';
+import { isExpiredSession } from '@/shared/auth/sessionRedirect';
 
 interface StaffUser {
     id:       string;
@@ -34,6 +37,9 @@ interface StaffUser {
  * screen rather than at the next sign-in — and the API refuses the action either way.
  */
 export function useSession() {
+    const router = useRouter();
+    const pathname = usePathname();
+
     const query = useQuery({
         queryKey: ['session'],
         queryFn:  () => http.get<{ user: StaffUser }>('/auth/me').then(r => r.user),
@@ -41,11 +47,23 @@ export function useSession() {
         retry: false,   // a 401 is an answer, not a failure to retry
     });
 
+    const shouldSignOut = isExpiredSession(query.error, pathname);
+
+    useEffect(() => {
+        if (shouldSignOut) router.replace('/login');
+    }, [shouldSignOut, router]);
+
     const granted = resolvePermissions(query.data?.permissions, query.data?.role);
 
     return {
         user:    query.data ?? null,
-        loading: query.isPending,
+        /**
+         * True while unresolved, and also once an expired session is confirmed and on its way
+         * out — a page must not draw its own body, nor a permission refusal, in the one tick
+         * before that redirect lands. Already how every caller gates rendering, so nothing
+         * reading this needed to change for the redirect to also cover it.
+         */
+        loading: query.isPending || shouldSignOut,
         /** True only when it is known to be true: while loading, nothing is drawn. */
         can:     (permission: Permission) => holds(granted, permission),
         granted,
