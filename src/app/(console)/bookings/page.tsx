@@ -8,6 +8,9 @@ import { Button } from '@/shared/components/ui/button';
 import { useBookings } from '@/features/bookings/hooks/queries';
 import { BookingsTable, BookingsTableSkeleton } from '@/features/bookings/components/BookingsTable';
 
+/** Each table — hotel, flight — is capped at 500 rows by the API, independently of the other. */
+const API_ROW_LIMIT = 500;
+
 /**
  * Every reservation, hotels and flights in one list (#116).
  *
@@ -134,6 +137,19 @@ export default function BookingsPage() {
                                     </Button>
                                 </span>
                             </footer>
+
+                            {/* Hedged, not asserted: hotel and flight bookings are each capped at
+                                500 rows by the API, independently — so this total can be short,
+                                but unlike Customers/Staff (one table, one cap) there is no way to
+                                tell from here whether either side actually hit it. */}
+                            {data.total >= API_ROW_LIMIT && (
+                                <p className="text-xs text-muted-foreground">
+                                    Hotel and flight bookings are each capped at {API_ROW_LIMIT} per
+                                    request by the API — if either side has more than that, older
+                                    bookings beyond the cap aren&rsquo;t shown, and the total above
+                                    may be incomplete.
+                                </p>
+                            )}
                         </>
                     )}
                 </section>
