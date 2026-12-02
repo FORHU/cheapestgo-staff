@@ -1,9 +1,11 @@
 'use client';
 
 import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
-import { useConversation } from '@/features/support/hooks/queries';
+import { useConversation, useResolve, useReturnToQueue } from '@/features/support/hooks/queries';
+import { actionErrorMessage } from '@/features/support/lib/errors';
 import { NON_HUMAN_SENDERS, type SupportMessageView } from '@/features/support/types';
 import { Composer } from '@/features/support/components/Composer';
 import { useSession } from '@/shared/auth/useSession';
@@ -13,8 +15,23 @@ export function Thread({ id }: { id: string }) {
     const { can } = useSession();
     const mayReply = can('support.conversations.reply');
 
+    // Called unconditionally, same as `useConversation` above — the early returns below decide
+    // what renders, not whether these mount.
+    const resolve = useResolve();
+    const returnToQueue = useReturnToQueue();
+
     if (isPending) return <div className="space-y-3 p-6">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-2/3" />)}</div>;
     if (isError)   return <p className="p-6 text-sm text-destructive">This conversation could not be read.</p>;
+
+    /**
+     * Resolving and returning are both only yours to do while the backend would actually let
+     * you: the same two facts `data.canWrite` already combines for the Composer below —
+     * whether this role answers chats at all, and whether this particular one is still yours
+     * (or you're an admin, for whom every chat is). A resolved chat has nothing left to do
+     * either action to, so it drops out here too rather than offering a control that 409s.
+     */
+    const mayAct = mayReply && data.canWrite && data.conversation.status !== 'resolved';
+    const actionError = resolve.isError ? resolve.error : returnToQueue.isError ? returnToQueue.error : null;
 
     return (
         <div className="flex h-full flex-col">
@@ -25,7 +42,43 @@ export function Thread({ id }: { id: string }) {
                     </h1>
                     <p className="text-xs text-muted-foreground">{data.conversation.status}</p>
                 </div>
+
+                {mayAct && (
+                    <div className="flex items-center gap-2">
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={resolve.isPending || returnToQueue.isPending}
+                            onClick={() => {
+                                // Whichever action the previous click left in error, it is not
+                                // about this one — shown or not, it must not outlive it.
+                                resolve.reset();
+                                returnToQueue.reset();
+                                returnToQueue.mutate(id);
+                            }}
+                        >
+                            {returnToQueue.isPending ? 'Returning…' : 'Return to queue'}
+                        </Button>
+                        <Button
+                            size="sm"
+                            disabled={resolve.isPending || returnToQueue.isPending}
+                            onClick={() => {
+                                resolve.reset();
+                                returnToQueue.reset();
+                                resolve.mutate(id);
+                            }}
+                        >
+                            {resolve.isPending ? 'Resolving…' : 'Resolve'}
+                        </Button>
+                    </div>
+                )}
             </header>
+
+            {mayAct && actionError && (
+                <p className="border-b bg-destructive/5 px-6 py-2 text-xs text-destructive" role="alert">
+                    {actionErrorMessage(actionError)}
+                </p>
+            )}
 
             <ol className="flex-1 space-y-4 overflow-y-auto p-6">
                 {data.messages.map((m) => <li key={m.id}><Turn message={m} /></li>)}
