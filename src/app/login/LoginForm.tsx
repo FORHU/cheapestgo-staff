@@ -76,7 +76,10 @@ export function LoginForm() {
             // /auth/me) — read that directly rather than waiting on useSession's own
             // query to refetch, so the very next render already knows where to land.
             const me = await http.get<{ user: { role: string; permissions?: string[] } }>('/auth/me');
-            await queryClient.invalidateQueries({ queryKey: ['session'] });
+            // The whole cache, not just `['session']`: a previous account's cached bookings,
+            // payments, etc. would otherwise sit in memory and can render — stale-while-
+            // revalidate — for whoever is signing in now, on a tab that never reloaded.
+            queryClient.clear();
 
             const granted = resolvePermissions(me.user.permissions, me.user.role);
             const can = (permission: Permission) => holds(granted, permission);
