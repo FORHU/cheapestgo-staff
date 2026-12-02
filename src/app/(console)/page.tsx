@@ -8,6 +8,7 @@ import { useSession } from '@/shared/auth/useSession';
 import { ApiError } from '@/shared/lib/http';
 import { useStats } from '@/features/dashboard/hooks/queries';
 import { StatCard, StatCardSkeleton } from '@/features/dashboard/components/StatCard';
+import { count, money } from '@/features/dashboard/lib/format';
 
 /**
  * Where the day stands.
@@ -47,19 +48,6 @@ export default function Dashboard() {
             <Stats />
         </div>
     );
-}
-
-const count = (n: number) => n.toLocaleString();
-
-/** A figure in the currency the API converted it to, or the bare figure if the code is unknown. */
-function money(amount: number, currency: string) {
-    try {
-        return new Intl.NumberFormat(undefined, {
-            style: 'currency', currency, maximumFractionDigits: 0,
-        }).format(amount);
-    } catch {
-        return `${count(Math.round(amount))} ${currency}`;
-    }
 }
 
 function Stats() {
