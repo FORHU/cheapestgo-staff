@@ -9,6 +9,7 @@ import { env } from '@/shared/lib/env';
 import { Button } from '@/shared/components/ui/button';
 import { holds, resolvePermissions, type Permission } from '@/shared/auth/permissions';
 import { landingFor } from '@/shared/nav/sections';
+import { MfaForm, type MfaStep } from './MfaForm';
 
 /**
  * Only ever a path on this host. `?next=` is a value the middleware wrote and a browser can
@@ -26,6 +27,8 @@ const CREDENTIAL_ERROR: Record<string, string> = {
     INVALID_CREDENTIALS: 'That email and password do not match.',
     ACCOUNT_BANNED:       'This account has been suspended.',
     RATE_LIMITED:         'Too many attempts. Wait a few minutes and try again.',
+    MFA_UNAVAILABLE:      'Staff sign-in is temporarily unavailable. Contact your administrator.',
+    MFA_ENROLLMENT_UNAVAILABLE: 'We could not send your setup code. Try signing in again.',
 };
 
 /** What a console shows for each way the Google round trip can come back having failed. */
@@ -46,29 +49,16 @@ export function LoginForm() {
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [mfaStep, setMfaStep] = useState<MfaStep | null>(() => {
+        const step = searchParams.get('mfa');
+        return step === 'enroll' || step === 'verify' ? step : null;
+    });
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(
         () => OAUTH_ERROR[searchParams.get('error') ?? ''] ?? null,
     );
 
-    const onSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setSubmitting(true);
-        setError(null);
-
-        try {
-            await http.post('/auth/login', { email, password });
-        } catch (err) {
-            setError(err instanceof ApiError ? (CREDENTIAL_ERROR[err.code ?? ''] ?? err.message) : 'Something went wrong. Try again.');
-            setSubmitting(false);
-            return;
-        }
-
-        // Signed in from here down: api-v2 has set the cookie, so nothing below may report
-        // a failed sign-in. What follows only picks which screen to land on, and a console
-        // that answered "that email and password do not match" to someone already holding
-        // a session — who would then retype a password that worked — is a worse answer
-        // than landing them somewhere less specific.
+    const finishSignIn = async () => {
         const next = safeNext(searchParams.get('next'));
 
         try {
@@ -94,11 +84,40 @@ export function LoginForm() {
         }
     };
 
+    const onSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSubmitting(true);
+        setError(null);
+        try {
+            const result = await http.post<{ mfaRequired: true; step: MfaStep } | { user: unknown }>('/auth/login', { email, password });
+            if ('mfaRequired' in result) {
+                if (result.step !== 'enroll' && result.step !== 'verify') throw new Error('Unknown MFA step');
+                setPassword('');
+                setMfaStep(result.step);
+                setSubmitting(false);
+                return;
+            }
+            await finishSignIn();
+        } catch (err) {
+            setError(err instanceof ApiError ? (CREDENTIAL_ERROR[err.code ?? ''] ?? err.message) : 'Something went wrong. Try again.');
+            setSubmitting(false);
+        }
+    };
+
+    if (mfaStep) {
+        return <MfaForm initialStep={mfaStep} onVerified={finishSignIn} onRestart={() => {
+            const next = safeNext(searchParams.get('next'));
+            router.replace(next ? `/login?next=${encodeURIComponent(next)}` : '/login');
+            setMfaStep(null);
+            setError(null);
+        }} />;
+    }
+
     return (
         <div className="w-full max-w-sm space-y-6">
             <header className="space-y-1">
-                <h1 className="text-xl font-semibold">Admin</h1>
-                <p className="text-sm text-muted-foreground">Sign in to reach the back office.</p>
+                <h1 className="text-xl font-semibold">Staff sign-in</h1>
+                <p className="text-sm text-muted-foreground">Sign in to the staff console.</p>
             </header>
 
             <form onSubmit={onSubmit} className="space-y-4">

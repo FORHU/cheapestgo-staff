@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: ['**']
 
 jobs:
   check:
@@ -25,9 +25,18 @@ jobs:
       - name: Types
         run: pnpm typecheck
 
+      - name: Unit tests
+        run: pnpm test
+
       # The build is the check that matters: a Server Component importing a client-only hook
       # type-checks perfectly and fails here.
       - name: Build
         run: pnpm build
         env:
           NEXT_PUBLIC_API_URL: /api/v2
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: pnpm test:e2e
