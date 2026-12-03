@@ -63,6 +63,6 @@ unwritten screen are different answers.
 
 - **Sign-in.** A shell at `/login`. It ends with api-v2 setting `__Host-access_token` on this
   origin.
-- **Attachments, assignment, internal notes, resolve.** The API client has them; no screens yet.
+- **Attachments and internal notes.** These still need desk screens.
 - **Anything AI.** `SenderType` has room for a turn nobody typed and `Thread` renders one
   distinctly. Nothing produces one.

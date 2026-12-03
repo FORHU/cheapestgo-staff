@@ -1,15 +1,13 @@
 import { http } from '@/shared/lib/http';
 import { env } from '@/shared/lib/env';
 import type {
-    AgentConversation, InboxFilter, InboxRow, SupportAttachmentView, SupportMessageView,
+    AgentConversation, DeskStaff, InboxFilter, InboxRow, SupportAttachmentView, SupportMessageView,
 } from '@/features/support/types';
 
 /**
  * The Agent's side of the desk.
  *
- * Reading is open to every Agent, writing is limited to whoever holds the chat, and assigning
- * is an admin's alone. The API decides all three per action — nothing here is a permission
- * check, only a request.
+ * The API checks the assignment grant for both the roster and the handoff.
  */
 
 /** api-v2 names the field `sender`; the rest of the app reads `senderType`. Renamed once, here. */
@@ -45,6 +43,11 @@ export async function reply(id: string, body: string, attachmentIds: string[] = 
         attachmentIds.length > 0 ? { body, attachmentIds } : { body },
     );
     return toView(res.data);
+}
+
+export async function fetchDeskStaff(): Promise<DeskStaff[]> {
+    const res = await http.get<{ data: { agents: DeskStaff[] } }>('/admin/support/agents');
+    return res.data.agents;
 }
 
 /** A chat is given to someone, never taken. */

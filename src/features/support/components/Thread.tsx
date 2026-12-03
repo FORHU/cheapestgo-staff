@@ -8,11 +8,12 @@ import { useConversation, useResolve, useReturnToQueue } from '@/features/suppor
 import { actionErrorMessage } from '@/features/support/lib/errors';
 import { NON_HUMAN_SENDERS, type SupportMessageView } from '@/features/support/types';
 import { Composer } from '@/features/support/components/Composer';
+import { Assignment, Holder } from './Assignment';
 import { useSession } from '@/shared/auth/useSession';
 
 export function Thread({ id }: { id: string }) {
     const { data, isPending, isError } = useConversation(id);
-    const { can } = useSession();
+    const { can, user } = useSession();
     const mayReply = can('support.conversations.reply');
 
     // Called unconditionally, same as `useConversation` above — the early returns below decide
@@ -35,17 +36,21 @@ export function Thread({ id }: { id: string }) {
 
     return (
         <div className="flex h-full flex-col">
-            <header className="flex items-center justify-between gap-3 border-b px-6 py-3">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-3">
                 <div className="space-y-0.5">
                     <h1 className="text-sm font-semibold">
                         <code className="rounded bg-muted px-1 py-0.5 text-xs">{data.conversation.reference}</code>
                     </h1>
                     <p className="text-xs text-muted-foreground">{data.conversation.status}</p>
+                    <p className="text-sm"><Holder conversation={data.conversation} /></p>
                 </div>
 
+                {user && can('support.conversations.assign') && data.conversation.status !== 'resolved' && (
+                    <Assignment key={data.conversation.assignedAdminId} conversation={data.conversation} userId={user.id} />
+                )}
                 {mayAct && (
                     <div className="flex items-center gap-2">
-                        <Button
+                        {user?.id === data.conversation.assignedAdminId && <Button
                             size="sm"
                             variant="outline"
                             disabled={resolve.isPending || returnToQueue.isPending}
@@ -58,7 +63,7 @@ export function Thread({ id }: { id: string }) {
                             }}
                         >
                             {returnToQueue.isPending ? 'Returning…' : 'Return to queue'}
-                        </Button>
+                        </Button>}
                         <Button
                             size="sm"
                             disabled={resolve.isPending || returnToQueue.isPending}
@@ -102,7 +107,7 @@ export function Thread({ id }: { id: string }) {
                 : data.canWrite
                     ? <Composer conversationId={id} />
                     : <p className="border-t px-6 py-4 text-sm text-muted-foreground">
-                          Assigned to someone else. You can read this, not answer it.
+                          {data.conversation.assignedAdminId ? 'Another colleague holds this chat.' : 'Waiting for assignment.'}
                       </p>}
         </div>
     );

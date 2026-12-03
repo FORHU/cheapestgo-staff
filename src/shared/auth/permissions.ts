@@ -41,9 +41,10 @@ export function isPermission(value: unknown): value is Permission {
  * this stays as the fallback for whatever that response doesn't cover yet — a cached response
  * from before #107 shipped, or a role this map knows about before the API does.
  */
+const adminPermissions = PERMISSIONS.filter(permission => permission !== 'support.conversations.assign');
 const BY_ROLE: Record<string, readonly Permission[]> = {
-    super_admin: PERMISSIONS,
-    admin: PERMISSIONS,
+    super_admin: adminPermissions,
+    admin: adminPermissions,
 
     /**
      * An Agent answers customers and does nothing else — one row in the sidebar, the inbox.
@@ -71,9 +72,6 @@ const BY_ROLE: Record<string, readonly Permission[]> = {
         'support.conversations.reply',
         'support.conversations.assign',
         'support.conversations.resolve',
-        'bookings.view',
-        'staff.view',
-        'reports.view',
     ],
 
     finance_manager: [
