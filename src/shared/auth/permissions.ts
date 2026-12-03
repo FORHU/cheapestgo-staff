@@ -46,15 +46,24 @@ const BY_ROLE: Record<string, readonly Permission[]> = {
     admin: PERMISSIONS,
 
     /**
-     * An Agent answers customers and does nothing else. Note `support.conversations.*` in full
-     * and `bookings.view` beside it: an agent cannot help with a booking they cannot see, and
-     * the question "where is my confirmation" is most of the queue.
+     * An Agent answers customers and does nothing else — one row in the sidebar, the inbox.
+     *
+     * `bookings.view` used to be here, on the reasoning that an agent cannot help with a booking
+     * they cannot see. True, but that permission is what `sections.ts` gates the **Bookings
+     * browser and the Golf tab** on, so it bought the ability to answer "where is my
+     * confirmation" by handing over every reservation in the business and the tee-time
+     * catalogue beside it.
+     *
+     * The narrow read is already server-side and already scoped:
+     * `GET /admin/support/conversations/:id/bookings` answers with the trips linked to the
+     * conversation in front of them, which is the whole of what the question needs. The
+     * permission that gates showing it belongs with the panel that shows it — #114's customer
+     * context panel — rather than being declared here ahead of anything reading it.
      */
     support_agent: [
         'support.conversations.view',
         'support.conversations.reply',
         'support.conversations.resolve',
-        'bookings.view',
     ],
 
     support_manager: [
