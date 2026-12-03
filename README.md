@@ -34,7 +34,7 @@ file — the theme is in `src/app/globals.css`, which is why `components.json` l
 `tailwind.config` empty. `pnpm dlx shadcn@latest add <component>` lands things in
 `src/shared/components/ui`.
 
-**The API is same-origin.** `next.config.ts` rewrites `/api/v2/*` to `API_ORIGIN`. The session
+**The API is same-origin.** Middleware rewrites `/api/v2/*` to the runtime `API_ORIGIN`. The session
 cookie is `sameSite: 'strict'`, so a call to another origin would not carry it and every read
 would be anonymous.
 
