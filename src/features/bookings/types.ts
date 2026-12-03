@@ -24,6 +24,8 @@ export interface AdminBooking {
     reference?: string;
     /** Names the trip — "Hilton · 9 Sep – 11 Sep", or "PR 101 · MNL→NRT · 9 Sep · ABC123". */
     summary?: string;
+    /** The booker's name — the hotel holder, or the flight's first-submitted passenger. Absent when the row has none to give. */
+    customerName?: string;
 }
 
 /** The endpoint answers with the page itself, not a `{ success, data }` envelope. */

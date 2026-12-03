@@ -1,6 +1,7 @@
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { StatusBadge } from '@/features/bookings/components/StatusBadge';
+import { customerDisplay } from '@/features/bookings/lib/customerDisplay';
 import type { AdminBooking } from '@/features/bookings/types';
 
 /** Each row carries its own currency: a hotel in PHP and a flight in USD sit in the same list. */
@@ -56,9 +57,11 @@ export function BookingsTable({ rows }: { rows: AdminBooking[] }) {
                             <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
                                 {money(b.totalAmount, b.currency)}
                             </td>
-                            {/* Only an id: this response carries no name or email for the customer. */}
-                            <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-muted-foreground">
-                                {b.userId ? b.userId.slice(0, 8) : '—'}
+                            {/* A name reads better than an id for matching a caller; falls back to
+                                the id's first 8 characters, then to an em dash, when the row has
+                                none to give. */}
+                            <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
+                                {customerDisplay(b)}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
                                 {booked(b.createdAt)}
