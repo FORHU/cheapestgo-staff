@@ -15,6 +15,10 @@ async function staffSession(page: Page, url: string, permissions: string[]) {
 }
 
 test('overview opens the selected waiting conversation for a read-only staff member', async ({ page, baseURL }) => {
+    const noteRequests: string[] = [];
+    page.on('request', req => {
+        if (req.url().endsWith(`/${id}/notes`)) noteRequests.push(req.url());
+    });
     await staffSession(page, baseURL!, ['dashboard.view', 'support.conversations.view', 'bookings.view']);
     await page.route('**/api/v2/admin/stats', route => route.fulfill({ json: {
         totalBookings: 120, totalRevenue: 15000, currency: 'USD', activeUsers: 300, hotelDeals: 4,
@@ -37,7 +41,9 @@ test('overview opens the selected waiting conversation for a read-only staff mem
     await expect(page.getByText('Can you confirm my reservation?')).toBeVisible();
     await expect(page.getByText('Read-only.', { exact: false })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Reply to customer' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Internal notes' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Mine', exact: true })).toHaveCount(0);
+    expect(noteRequests).toEqual([]);
 });
 
 test('a narrow desk keeps the queue, thread and navigation reachable', async ({ page, baseURL }) => {
@@ -55,6 +61,7 @@ test('a narrow desk keeps the queue, thread and navigation reachable', async ({ 
     await page.route(`**/api/v2/admin/support/conversations/${id}`, route => route.fulfill({ json: { data: {
         conversation, messages: [], canWrite: true,
     } } }));
+    await page.route(`**/api/v2/admin/support/conversations/${id}/notes`, route => route.fulfill({ json: { data: { notes: [] } } }));
     await page.route(`**/api/v2/admin/support/conversations/${id}/messages`, route => {
         expect(route.request().postDataJSON()).toEqual({ body: 'Checking your booking now.' });
         return route.fulfill({ json: { data: { id: 'reply', sender: 'agent', body: 'Checking your booking now.' } } });

@@ -1,29 +1,33 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { Check, LockKeyhole, Undo2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, LockKeyhole, MessageSquare, Undo2 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
-import { useConversation, useResolve, useReturnToQueue } from '@/features/support/hooks/queries';
+import { useConversation, useInternalNotes, useResolve, useReturnToQueue } from '@/features/support/hooks/queries';
 import { actionErrorMessage } from '@/features/support/lib/errors';
 import { NON_HUMAN_SENDERS, type SupportMessageView } from '@/features/support/types';
 import { Composer } from '@/features/support/components/Composer';
 import { Assignment, Holder } from './Assignment';
+import { InternalNotes } from './InternalNotes';
 import { useSession } from '@/shared/auth/useSession';
 
 export function Thread({ id, customer }: { id: string; customer?: string | null }) {
     const { data, isPending, isError, isFetching, refetch } = useConversation(id);
     const { can, user } = useSession();
     const mayReply = can('support.conversations.reply');
+    const notes = useInternalNotes(id, mayReply && !!data && !isError);
+    const [showNotes, setShowNotes] = useState(false);
+    const notesOpen = mayReply && showNotes;
     const transcript = useRef<HTMLOListElement>(null);
     const followLatest = useRef(true);
     const messages = data?.messages;
     useEffect(() => {
         const list = transcript.current;
-        if (list && followLatest.current) list.scrollTop = list.scrollHeight;
-    }, [messages]);
+        if (list && !notesOpen && followLatest.current) list.scrollTop = list.scrollHeight;
+    }, [messages, notesOpen]);
 
     // Called unconditionally, same as `useConversation` above — the early returns below decide
     // what renders, not whether these mount.
@@ -50,7 +54,7 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
         ?? data.conversation.status.replaceAll('_', ' ');
     const readOnlyReason = resolved ? 'This conversation is resolved.'
         : !mayReply ? 'Read-only. Replies are sent by the support team.'
-        : data.conversation.assignedAdminId ? 'Assigned to another agent. You have read-only access.'
+        : data.conversation.assignedAdminId ? 'Assigned to another agent. You can still add internal notes.'
         : 'This conversation is waiting for an assignment.';
 
     return (
@@ -105,17 +109,31 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
                 </p>
             )}
 
-            <ol ref={transcript} aria-label="Conversation transcript" onScroll={e => {
-                const list = e.currentTarget;
-                followLatest.current = list.scrollHeight - list.clientHeight - list.scrollTop < 48;
-            }} className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-background p-4 sm:p-6">
-                {data.messages.length === 0 && <li className="text-center text-sm text-muted-foreground">No messages yet.</li>}
-                {data.messages.map((m) => <li key={m.id}><Turn message={m} /></li>)}
-            </ol>
+            {mayReply && <div role="group" aria-label="Conversation view" className="flex shrink-0 gap-1 border-b px-3 py-1.5 sm:px-4">
+                <Button variant={notesOpen ? 'ghost' : 'secondary'} size="sm" aria-pressed={!notesOpen} onClick={() => setShowNotes(false)}>
+                    <MessageSquare aria-hidden />Customer messages
+                </Button>
+                <Button variant={notesOpen ? 'secondary' : 'ghost'} size="sm" aria-pressed={notesOpen} onClick={() => setShowNotes(true)}>
+                    <LockKeyhole aria-hidden />Internal notes
+                    {notes.isSuccess && notes.data.length > 0 && <span className="rounded bg-muted px-1.5 font-mono text-xs text-muted-foreground">
+                        {notes.data.length}<span className="sr-only"> saved</span>
+                    </span>}
+                </Button>
+            </div>}
+            <div className={notesOpen ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>
+                <ol ref={transcript} aria-label="Conversation transcript" onScroll={e => {
+                    const list = e.currentTarget;
+                    followLatest.current = list.scrollHeight - list.clientHeight - list.scrollTop < 48;
+                }} className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-background p-4 sm:p-6">
+                    {data.messages.length === 0 && <li className="text-center text-sm text-muted-foreground">No messages yet.</li>}
+                    {data.messages.map((m) => <li key={m.id}><Turn message={m} /></li>)}
+                </ol>
 
-            {mayAct ? <Composer conversationId={id} /> : <p className="flex items-center gap-2 border-t px-4 py-4 text-sm text-muted-foreground">
-                <LockKeyhole size={15} aria-hidden className="shrink-0" />{readOnlyReason}
-            </p>}
+                {mayAct ? <Composer conversationId={id} /> : <p className="flex items-center gap-2 border-t px-4 py-4 text-sm text-muted-foreground">
+                    <LockKeyhole size={15} aria-hidden className="shrink-0" />{readOnlyReason}
+                </p>}
+            </div>
+            {mayReply && <InternalNotes id={id} active={notesOpen} notes={notes} />}
         </div>
     );
 }
