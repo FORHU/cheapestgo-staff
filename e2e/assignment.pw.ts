@@ -55,6 +55,7 @@ test('a manager gives and reassigns a chat; an agent watches Mine and returns it
             if (path.endsWith(`/conversations/${chat.id}`)) return route.fulfill({ json: {
                 data: { conversation, messages: [], canWrite: holder === id },
             } });
+            if (path.endsWith(`/conversations/${chat.id}/notes`)) return route.fulfill({ json: { data: { notes: [] } } });
             if (path.endsWith('/assign') || path.endsWith('/return')) {
                 if (path.endsWith('/assign')) {
                     expect(id).toBe('manager');
@@ -81,6 +82,8 @@ test('a manager gives and reassigns a chat; an agent watches Mine and returns it
         const agent = await desk('agent');
         await row(manager).click();
         await row(agent).click();
+        // Mine preserves the selected thread once the client-side navigation has finished.
+        await expect(agent.getByRole('region', { name: 'Selected conversation' })).toContainText('Unassigned');
         await expect(agent.getByRole('button', { name: /^(Reassign|Assign|Return to queue)$/ })).toHaveCount(0);
         await agent.getByRole('link', { name: 'Mine', exact: true }).click();
         await expect.poll(() => !!finishFirstMineRead).toBe(true);

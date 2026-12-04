@@ -1,7 +1,7 @@
 import { http } from '@/shared/lib/http';
 import { env } from '@/shared/lib/env';
 import type {
-    AgentConversation, DeskStaff, InboxFilter, InboxRow, SupportAttachmentView, SupportMessageView,
+    AgentConversation, DeskStaff, InboxFilter, InboxRow, InternalNote, SupportAttachmentView, SupportMessageView,
 } from '@/features/support/types';
 
 /**
@@ -35,6 +35,15 @@ export async function fetchConversation(id: string, signal?: AbortSignal): Promi
     const res = await http.get<{ data: { conversation: AgentConversation['conversation']; messages: ApiMessage[]; canWrite: boolean } }>(
         `/admin/support/conversations/${id}`, signal);
     return { ...res.data, messages: res.data.messages.map(toView) };
+}
+
+export async function fetchInternalNotes(id: string, signal: AbortSignal): Promise<InternalNote[]> {
+    const res = await http.get<{ data: { notes: InternalNote[] } }>(`/admin/support/conversations/${id}/notes`, signal);
+    return res.data.notes;
+}
+
+export function addInternalNote(id: string, body: string) {
+    return http.post(`/admin/support/conversations/${id}/notes`, { body });
 }
 
 export async function reply(id: string, body: string, attachmentIds: string[] = []): Promise<SupportMessageView> {

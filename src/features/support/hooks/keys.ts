@@ -14,4 +14,5 @@ export const deskKeys = {
     inboxFilter:  (filter: InboxFilter) => [...deskKeys.inbox(), filter] as const,
     conversations: () => [...deskKeys.all, 'conversation'] as const,
     conversation: (id: string) => [...deskKeys.conversations(), id] as const,
+    notes:        (id: string) => [...deskKeys.all, 'notes', id] as const,
 };

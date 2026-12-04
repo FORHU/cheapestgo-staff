@@ -86,6 +86,13 @@ export interface AgentConversation {
     canWrite:     boolean;
 }
 
+export interface InternalNote {
+    id: string;
+    authorName: string | null;
+    body: string;
+    createdAt: string;
+}
+
 /** What the stream says. Ids only, by design — see `useDeskStream`. */
 export interface SupportEvent {
     conversationId: string;
