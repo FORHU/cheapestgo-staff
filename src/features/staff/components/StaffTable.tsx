@@ -1,7 +1,7 @@
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
-import type { StaffMember } from '@/features/staff/types';
+import { roleName, type StaffMember } from '@/features/staff/types';
 
 function day(value: string) {
     const parsed = new Date(value);
@@ -10,11 +10,11 @@ function day(value: string) {
         : parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-const COLUMNS = ['Name', 'Email', 'Role', 'Status', 'Joined'];
+const COLUMNS = ['Member', 'Role', 'Status', 'Joined'];
 
-export function StaffTable({ rows }: { rows: StaffMember[] }) {
+export function StaffTable({ rows, onSelect }: { rows: StaffMember[]; onSelect: (id: string) => void }) {
     return (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="surface overflow-x-auto">
             <table className="w-full text-sm">
                 <thead className="border-b bg-muted/40">
                     <tr>
@@ -22,7 +22,7 @@ export function StaffTable({ rows }: { rows: StaffMember[] }) {
                             <th
                                 key={c}
                                 scope="col"
-                                className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                                className={cn('px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground', c === 'Joined' && 'hidden md:table-cell')}
                             >
                                 {c}
                             </th>
@@ -32,21 +32,18 @@ export function StaffTable({ rows }: { rows: StaffMember[] }) {
                 <tbody className="divide-y">
                     {rows.map(u => (
                         <tr key={u.id} className="hover:bg-accent/40">
-                            <td className="max-w-[16rem] truncate px-3 py-2">{u.fullName}</td>
-                            <td className="max-w-[20rem] truncate px-3 py-2 text-muted-foreground" title={u.email}>
-                                {u.email}
+                            <td className="max-w-[10rem] px-3 py-2 sm:max-w-[20rem]">
+                                <button className="block max-w-full truncate text-left font-semibold text-primary hover:underline"
+                                    onClick={() => onSelect(u.id)}>{u.fullName}</button>
+                                <span className="block truncate text-xs text-muted-foreground" title={u.email}>{u.email}</span>
                             </td>
-                            {/* Shown exactly as the database stores it. `support_agent` is what
-                                `permissions.ts` keys on, so prettifying it here would make the
-                                screen disagree with the thing that grants access. A customer
-                                account carries `user`, and is dimmed to say it is not staff. */}
-                            <td className="whitespace-nowrap px-3 py-2">
+                            <td className="px-3 py-2">
                                 <Badge
                                     variant="outline"
-                                    className={cn('font-normal font-mono text-xs',
+                                    className={cn('font-normal text-xs',
                                         u.role === 'user' && 'text-muted-foreground')}
                                 >
-                                    {u.role}
+                                    {roleName(u.role)}
                                 </Badge>
                             </td>
                             <td className="px-3 py-2">
@@ -55,10 +52,10 @@ export function StaffTable({ rows }: { rows: StaffMember[] }) {
                                     className={cn('font-normal',
                                         u.isBanned && 'text-destructive border-destructive/30')}
                                 >
-                                    {u.isBanned ? 'banned' : 'active'}
+                                    {u.isBanned ? 'Suspended' : 'Active'}
                                 </Badge>
                             </td>
-                            <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{day(u.createdAt)}</td>
+                            <td className="hidden whitespace-nowrap px-3 py-2 text-muted-foreground md:table-cell">{day(u.createdAt)}</td>
                         </tr>
                     ))}
                 </tbody>
