@@ -16,7 +16,7 @@ import type { InboxFilter } from '@/features/support/types';
 export function useInbox(filter: InboxFilter, enabled: boolean) {
     return useQuery({
         queryKey: deskKeys.inboxFilter(filter),
-        queryFn:  () => api.fetchInbox(filter),
+        queryFn:  ({ signal }) => api.fetchInbox(filter, signal),
         // Long, because invalidation is pushed rather than guessed at.
         staleTime: 5 * 60_000,
         enabled,
@@ -26,7 +26,7 @@ export function useInbox(filter: InboxFilter, enabled: boolean) {
 export function useConversation(id: string | null) {
     return useQuery({
         queryKey: deskKeys.conversation(id ?? ''),
-        queryFn:  () => api.fetchConversation(id!),
+        queryFn:  ({ signal }) => api.fetchConversation(id!, signal),
         enabled:  id !== null,
         staleTime: 5 * 60_000,
     });
@@ -60,7 +60,7 @@ export function useAssign() {
 }
 
 export function useDeskStaff() {
-    return useQuery({ queryKey: deskKeys.staff, queryFn: api.fetchDeskStaff });
+    return useQuery({ queryKey: deskKeys.staff, queryFn: ({ signal }) => api.fetchDeskStaff(signal) });
 }
 
 /**
