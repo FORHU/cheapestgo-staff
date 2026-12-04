@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, LockKeyhole, MessageSquare, Undo2 } from 'lucide-react';
+import { Check, FileText, LockKeyhole, MessageSquare, Undo2 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -10,6 +10,7 @@ import { useConversation, useInternalNotes, useResolve, useReturnToQueue } from 
 import { actionErrorMessage } from '@/features/support/lib/errors';
 import { NON_HUMAN_SENDERS, type SupportMessageView } from '@/features/support/types';
 import { Composer } from '@/features/support/components/Composer';
+import { attachmentHref } from '@/features/support/api/desk.api';
 import { Assignment, Holder } from './Assignment';
 import { InternalNotes } from './InternalNotes';
 import { useSession } from '@/shared/auth/useSession';
@@ -167,6 +168,18 @@ function Turn({ message }: { message: SupportMessageView }) {
             )}>
                 {message.body}
             </div>
+
+            {!!message.attachments?.length && <ul aria-label="Message attachments" className="space-y-1">
+                {message.attachments.map(file => <li key={file.id} className="flex items-baseline gap-1.5 text-xs">
+                    <FileText size={14} aria-hidden className="shrink-0 self-start text-muted-foreground" />
+                    {file.bytesDeleted
+                        ? <span className="wrap-anywhere text-muted-foreground">{file.fileName} · File expired</span>
+                        : <a href={attachmentHref(file.id)} target="_blank" rel="noreferrer"
+                            className="rounded-sm font-medium wrap-anywhere text-primary underline underline-offset-2 focus-visible:outline-ring">
+                            {file.fileName}<span className="sr-only"> (opens in a new tab)</span>
+                        </a>}
+                </li>)}
+            </ul>}
 
             {/*
               * The translation is stored beside the author's words and never recomputed on

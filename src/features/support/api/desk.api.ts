@@ -54,6 +54,35 @@ export async function reply(id: string, body: string, attachmentIds: string[] = 
     return toView(res.data);
 }
 
+/** XHR exposes upload progress while the browser streams the multipart body. */
+export function uploadAgentAttachment(
+    conversationId: string, file: File, signal: AbortSignal, onProgress: (percent: number) => void,
+): Promise<string> {
+    return new Promise((resolve, reject) => {
+        signal.throwIfAborted();
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `${env.NEXT_PUBLIC_API_URL}/admin/support/conversations/${conversationId}/attachments`);
+        xhr.withCredentials = true;
+        xhr.responseType = 'json';
+        xhr.upload.onprogress = event => {
+            if (event.lengthComputable) onProgress(Math.round(100 * event.loaded / event.total));
+        };
+        xhr.onload = () => {
+            const id = xhr.response?.data?.id;
+            if (xhr.status >= 200 && xhr.status < 300 && typeof id === 'string' && id.length > 0) resolve(id);
+            else reject(new Error(xhr.response?.message || 'Upload failed. Try again.'));
+        };
+        xhr.onerror = () => reject(new Error('Connection interrupted. Try again.'));
+        xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'));
+        const abort = () => xhr.abort();
+        signal.addEventListener('abort', abort, { once: true });
+        xhr.onloadend = () => signal.removeEventListener('abort', abort);
+        const data = new FormData();
+        data.append('file', file);
+        xhr.send(data);
+    });
+}
+
 export async function fetchDeskStaff(signal?: AbortSignal): Promise<DeskStaff[]> {
     const res = await http.get<{ data: { agents: DeskStaff[] } }>('/admin/support/agents', signal);
     return res.data.agents;
