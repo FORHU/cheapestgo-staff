@@ -52,8 +52,8 @@ export default function DealsPage() {
 
     if (!can('suppliers.view')) {
         return (
-            <div className="space-y-6 p-8">
-                <h1 className="text-xl font-semibold">Deals</h1>
+            <div className="console-page">
+                <h1 className="page-title">Deals</h1>
                 <p className="text-sm text-muted-foreground">This account may not read deals.</p>
             </div>
         );
@@ -80,9 +80,9 @@ export default function DealsPage() {
     const rows = data?.items ?? [];
 
     return (
-        <div className="space-y-6 p-8">
+        <div className="console-page">
             <header className="space-y-1">
-                <h1 className="text-xl font-semibold">Deals</h1>
+                <h1 className="page-title">Deals</h1>
                 <p className="text-sm text-muted-foreground">
                     Curated offers the landing pages read. <span className="font-medium">Read-only</span> —
                     nothing on this page changes a deal.

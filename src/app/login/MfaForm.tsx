@@ -54,7 +54,7 @@ export function MfaForm({ initialStep, onVerified, onRestart }: {
     return (
         <div className="w-full max-w-sm space-y-6">
             <header className="space-y-1">
-                <h1 className="text-xl font-semibold">
+                <h1 className="page-title">
                     {emailStep ? 'Check your staff email' : pairing ? 'Set up your authenticator' : 'Verify your sign-in'}
                 </h1>
                 <p className="text-sm text-muted-foreground" id="mfa-help">

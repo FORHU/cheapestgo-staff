@@ -1,100 +1,108 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+    ArrowRight, BadgePercent, Banknote, CalendarDays, Inbox, RefreshCw, UsersRound,
+    type LucideIcon,
+} from 'lucide-react';
 
 import { landingFor } from '@/shared/nav/sections';
 import { useSession } from '@/shared/auth/useSession';
 import { ApiError } from '@/shared/lib/http';
+import { Button } from '@/shared/components/ui/button';
+import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useStats } from '@/features/dashboard/hooks/queries';
-import { StatCard, StatCardSkeleton } from '@/features/dashboard/components/StatCard';
 import { count, money } from '@/features/dashboard/lib/format';
+import { RecentBookings } from '@/features/dashboard/components/RecentBookings';
+import { InboxList } from '@/features/support/components/InboxList';
+import { useInbox } from '@/features/support/hooks/queries';
 
-/**
- * Where the day stands.
- *
- * Reached by anyone hitting `/` directly, and — because api-v2's Google callback always
- * returns to the bare origin, never to a specific path (#108) — by every Google sign-in. An
- * Agent landing here would see figures meant for Admins; `landingFor` sends them to the first
- * thing they can actually see instead, the same place password sign-in sends them.
- *
- * The figures are read live from `/admin/stats`. There is no sample data behind them: when the
- * API cannot be reached the screen says so rather than showing a number nobody can trust.
- */
+// Sign-in can land any staff member here. Mount each query only after its permission is known.
 export default function Dashboard() {
     const router = useRouter();
     const { can, loading } = useSession();
-    const hasDashboard = can('dashboard.view');
-
+    const landing = loading ? null : landingFor(can);
     useEffect(() => {
-        if (!loading && !hasDashboard) router.replace(landingFor(can));
-        // Only re-run when the session finishes loading or the answer actually changes —
-        // `can`/`router` are new references each render but not new answers.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [loading, hasDashboard]);
-
-    // Nothing is drawn until it is known what may be drawn — same rule as the sidebar. Either
-    // still loading, or about to be redirected away: showing the figures for a beat first is
-    // exactly the flash this is here to avoid.
-    if (loading || !hasDashboard) return null;
+        if (landing && landing !== '/') router.replace(landing);
+    }, [landing, router]);
+    if (landing !== '/') return null;
 
     return (
-        <div className="space-y-6 p-8">
-            <header className="space-y-1">
-                <h1 className="text-xl font-semibold">Back office</h1>
-                <p className="text-sm text-muted-foreground">Where the day stands.</p>
-            </header>
-
+        <div className="console-page">
+            <h1 className="page-title">Operations overview</h1>
             <Stats />
+            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+                {can('support.conversations.view') && <WaitingQueue />}
+                {can('bookings.view') && <section className="surface only:col-span-full">
+                    <PanelHeader title="Recent bookings" description="The latest hotel and flight reservations." icon={CalendarDays} href="/bookings" action="View bookings" />
+                    <RecentBookings />
+                </section>}
+            </div>
         </div>
     );
 }
 
+function WaitingQueue() {
+    const queue = useInbox('unassigned', true);
+    return <section className="surface only:col-span-full">
+        <PanelHeader title="Waiting queue" description="Unassigned conversations in priority order." icon={Inbox} href="/support" action="Open inbox" />
+        <InboxList queue={queue} filter="unassigned" limit={5} />
+    </section>;
+}
+
 function Stats() {
-    const { data, isPending, isError, error } = useStats();
-
-    if (isPending) {
-        return (
-            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)}
-            </section>
-        );
-    }
-
-    if (isError) {
-        // A refusal is its own answer, not an outage. This console draws the section because
-        // the permission list says so, while api-v2 still guards `/admin` on the `admin` role
-        // literal alone — #106 is not merged. Somebody holding `dashboard.view` without that
-        // role lands exactly here, and "could not be read" would send them hunting a fault
-        // that is really a policy.
-        const refused = error instanceof ApiError && (error.status === 401 || error.status === 403);
-        return (
-            <p className="text-sm text-destructive">
-                {refused
-                    ? 'This account may not read these figures — the API refused the request.'
-                    : 'The figures could not be read.'}
-            </p>
-        );
-    }
-
-    const nothingYet = data.totalBookings === 0 && data.activeUsers === 0 && data.hotelDeals === 0;
+    const { data, isPending, isFetching, isError, error, refetch } = useStats();
+    const refused = error instanceof ApiError && (error.status === 401 || error.status === 403);
+    const metrics = [
+        { label: 'Bookings', value: data && count(data.totalBookings), icon: CalendarDays },
+        { label: 'Revenue', value: data && money(data.totalRevenue, data.currency), unit: data?.currency, icon: Banknote },
+        { label: 'Registered accounts', value: data && count(data.activeUsers), icon: UsersRound },
+        { label: 'Hotel deals', value: data && count(data.hotelDeals), icon: BadgePercent },
+    ];
 
     return (
-        <section className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <StatCard label="Bookings"    value={count(data.totalBookings)} />
-                <StatCard label="Revenue"     value={money(data.totalRevenue, data.currency)}
-                                              note={`Converted to ${data.currency}`} />
-                <StatCard label="Accounts"    value={count(data.activeUsers)}
-                                              note="Every registered user" />
-                <StatCard label="Hotel deals" value={count(data.hotelDeals)} />
-            </div>
-
-            {nothingYet && (
-                <p className="text-sm text-muted-foreground">
-                    These are live counts and there is nothing recorded yet — not placeholders.
-                </p>
-            )}
+        <section aria-label="Platform totals" aria-busy={isFetching}>
+            <header className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="meta-label text-muted-foreground">Platform totals</h2>
+                <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => refetch()} disabled={isFetching}>
+                    <RefreshCw className={isFetching ? 'animate-spin' : ''} />{isFetching ? 'Updating' : 'Refresh totals'}
+                </Button>
+            </header>
+            {isError ? <p role="alert" className="surface px-5 py-5 text-sm text-destructive">
+                {refused ? 'This account may not read these figures.' : 'Platform totals could not be read.'}
+            </p> : <dl className="surface grid grid-cols-2 lg:grid-cols-4">
+                {metrics.map(({ label, value, unit, icon: Icon }) => (
+                    <div key={label} className="min-w-0 border-b px-4 py-5 odd:border-r nth-last-[-n+2]:border-b-0 sm:px-6 lg:border-r lg:border-b-0 lg:py-6 lg:last:border-r-0">
+                        <dt className="flex items-center gap-2 text-xs font-medium text-muted-foreground sm:text-sm">
+                            <Icon size={16} className="shrink-0 text-primary" aria-hidden />{label}
+                        </dt>
+                        <dd className="mt-3 flex flex-wrap items-baseline gap-2">
+                            {isPending ? <Skeleton className="h-8 w-20" /> : <>
+                                <span className="text-[1.65rem] leading-tight font-semibold tracking-[-0.055em] wrap-anywhere tabular-nums sm:text-3xl">{value}</span>
+                                {unit && <span className="text-xs font-medium text-muted-foreground">{unit}</span>}
+                            </>}
+                        </dd>
+                    </div>
+                ))}
+            </dl>}
         </section>
+    );
+}
+
+function PanelHeader({ title, description, icon: Icon, href, action }: {
+    title: string; description: string; icon: LucideIcon; href: string; action: string;
+}) {
+    return (
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-5 sm:px-5">
+            <div className="flex items-center gap-3">
+                <span className="icon-tile"><Icon size={18} aria-hidden /></span>
+                <div><h2 className="section-title">{title}</h2><p className="mt-1 text-xs text-muted-foreground">{description}</p></div>
+            </div>
+            <Link href={href} className="inline-flex items-center gap-1.5 rounded-md py-1.5 text-xs font-semibold text-primary hover:underline">
+                {action}<ArrowRight size={14} aria-hidden />
+            </Link>
+        </header>
     );
 }

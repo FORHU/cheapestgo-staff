@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { LoginForm } from './LoginForm';
+import { Brand } from '@/shared/components/Brand';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
@@ -18,10 +19,15 @@ export const metadata: Metadata = { title: 'Sign in' };
  */
 export default function LoginPage() {
     return (
-        <main className="grid min-h-dvh place-items-center p-6">
-            <Suspense fallback={null}>
-                <LoginForm />
-            </Suspense>
+        <main className="grid min-h-dvh place-items-center p-4 sm:p-8">
+            <div className="surface w-full max-w-[27rem] shadow-lg shadow-slate-950/5">
+                <div className="side-rail flex items-center justify-between gap-3 px-6 py-5 sm:px-8">
+                    <Brand /><span className="text-xs font-medium text-slate-300">Staff console</span>
+                </div>
+                <div className="p-6 sm:p-8">
+                    <Suspense fallback={null}><LoginForm /></Suspense>
+                </div>
+            </div>
         </main>
     );
 }

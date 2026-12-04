@@ -1,82 +1,34 @@
 @import "tailwindcss";
 
-/*
- * shadcn tokens, Tailwind 4 style.
- *
- * Tailwind 4 has no `tailwind.config.ts` — the theme lives here, which is why components.json
- * leaves `tailwind.config` empty. `@theme inline` maps each token to a CSS variable so that
- * dark mode is a variable swap rather than a second set of utilities.
- *
- * A dark theme is not decoration on this console. An Agent reads threads for a whole shift,
- * often at night in a market several hours ahead of wherever the office is.
- */
-
-@custom-variant dark (&:is(.dark *));
-
+/* The same alabaster, obsidian and route blue used by the storefront. */
 :root {
-  --radius: 0.625rem;
-
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.546 0.245 262.881);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.546 0.245 262.881);
-
-  /* Desk-specific. Named for what they mean, not what colour they are. */
-  --urgency-now: oklch(0.577 0.245 27.325);
-  --urgency-soon: oklch(0.769 0.188 70.08);
-  --urgency-later: oklch(0.552 0.016 285.938);
-  --assistant: oklch(0.6 0.118 184.704);
-}
-
-.dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.707 0.165 254.624);
-  --primary-foreground: oklch(0.21 0.006 285.885);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.707 0.165 254.624);
-
-  --urgency-now: oklch(0.704 0.191 22.216);
-  --urgency-soon: oklch(0.828 0.189 84.429);
-  --urgency-later: oklch(0.705 0.015 286.067);
-  --assistant: oklch(0.696 0.17 183.804);
+  color-scheme: light dark;
+  --background: light-dark(#f8fafc, #020617);
+  --foreground: light-dark(#0f172a, #f1f5f9);
+  --card: light-dark(white, #0f172a);
+  --primary: light-dark(#2563eb, #60a5fa);
+  --primary-foreground: light-dark(white, #0b1529);
+  --secondary: light-dark(#eff6ff, #192e50);
+  --secondary-foreground: light-dark(#1d4ed8, #bfdbfe);
+  --muted: light-dark(#f1f5f9, #1c293e);
+  --muted-foreground: light-dark(#50617a, #a5b4c8);
+  --accent: light-dark(#eaf1fc, #23334b);
+  --destructive: light-dark(#be123c, #fda4af);
+  --border: light-dark(#dce3ed, #2a3951);
+  --input: light-dark(#c6d0df, #435269);
+  --urgency-soon: light-dark(#925006, #fbbf24);
+  --assistant: light-dark(#0f766e, #5eead4);
+  --positive: light-dark(#047857, #6ee7b7);
 }
 
 @theme inline {
+  --font-sans: "Segoe UI", system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -84,24 +36,42 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-foreground: var(--foreground);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-foreground: var(--primary-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
-  --color-ring: var(--ring);
-
-  --color-urgency-now: var(--urgency-now);
+  --color-ring: var(--primary);
+  --color-urgency-now: var(--destructive);
   --color-urgency-soon: var(--urgency-soon);
-  --color-urgency-later: var(--urgency-later);
+  --color-urgency-later: var(--muted-foreground);
+  --color-positive: var(--positive);
   --color-assistant: var(--assistant);
-
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --radius-lg: 0.75rem;
 }
 
 @layer base {
-  * { @apply border-border outline-ring/50; }
-  body { @apply bg-background text-foreground; }
+  * { @apply border-border; }
+  body { @apply bg-background font-sans text-foreground; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  button:not(:disabled), summary { cursor: pointer; }
+  input, select, textarea { max-width: 100%; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .console-page { @apply mx-auto w-full max-w-[96rem] space-y-6 px-4 py-6 sm:px-7 lg:px-9 lg:py-8; }
+  .console-page h1, .page-title { @apply text-[1.75rem] leading-tight font-semibold tracking-[-0.045em] sm:text-[2rem]; }
+  .console-page :where(table, input, select, textarea, section.rounded-lg, .border-dashed) { @apply bg-card; }
+  .console-page th { @apply bg-muted/70 py-3; }
+  .console-page td { @apply py-3; }
+  .console-page footer { @apply flex-wrap; }
+  .surface { @apply min-w-0 overflow-hidden rounded-xl border bg-card; }
+  .section-title { @apply text-lg leading-tight font-semibold tracking-tight; }
+  .meta-label { @apply text-[11px] font-semibold tracking-[0.1em] uppercase; }
+  .icon-tile { @apply flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground; }
+  .side-rail { color-scheme: dark; background: #0f1c31; color: #f1f5f9; }
+  .side-rail :focus-visible { outline-color: #93c5fd; }
 }

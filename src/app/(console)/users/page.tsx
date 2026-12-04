@@ -79,8 +79,8 @@ export default function StaffPage() {
 
     if (!can('staff.view')) {
         return (
-            <div className="space-y-6 p-8">
-                <h1 className="text-xl font-semibold">Staff</h1>
+            <div className="console-page">
+                <h1 className="page-title">Staff</h1>
                 <p className="text-sm text-muted-foreground">This account may not read staff.</p>
             </div>
         );
@@ -94,9 +94,9 @@ export default function StaffPage() {
     const rows = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 
     return (
-        <div className="space-y-6 p-8">
+        <div className="console-page">
             <header className="space-y-1">
-                <h1 className="text-xl font-semibold">Staff</h1>
+                <h1 className="page-title">Staff</h1>
                 <p className="text-sm text-muted-foreground">Who works here, and the role they hold.</p>
             </header>
 

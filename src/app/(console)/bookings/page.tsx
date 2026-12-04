@@ -39,8 +39,8 @@ export default function BookingsPage() {
     // else with no explanation. The API refuses it independently either way.
     if (!can('bookings.view')) {
         return (
-            <div className="space-y-6 p-8">
-                <h1 className="text-xl font-semibold">Bookings</h1>
+            <div className="console-page">
+                <h1 className="page-title">Bookings</h1>
                 <p className="text-sm text-muted-foreground">This account may not read bookings.</p>
             </div>
         );
@@ -55,16 +55,16 @@ export default function BookingsPage() {
     const refused = isError && error instanceof ApiError && (error.status === 401 || error.status === 403);
 
     return (
-        <div className="space-y-6 p-8">
+        <div className="console-page">
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div className="space-y-1">
-                    <h1 className="text-xl font-semibold">Bookings</h1>
+                    <h1 className="page-title">Bookings</h1>
                     <p className="text-sm text-muted-foreground">
                         Every reservation, across hotels and flights.
                     </p>
                 </div>
 
-                <form onSubmit={submit} className="flex items-center gap-2">
+                <form onSubmit={submit} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     <label htmlFor="q" className="sr-only">Search bookings</label>
                     <input
                         id="q"
@@ -72,7 +72,7 @@ export default function BookingsPage() {
                         value={draft}
                         onChange={e => setDraft(e.target.value)}
                         placeholder="Reference, PNR, property, email or ID"
-                        className="h-9 w-72 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        className="h-9 min-w-32 flex-1 rounded-md sm:w-72 border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     />
                     <Button type="submit" size="sm" variant="secondary">Search</Button>
                     {query && (

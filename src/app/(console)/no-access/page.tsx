@@ -18,7 +18,7 @@ export default function NoAccessPage() {
     return (
         <div className="grid min-h-full place-items-center p-6">
             <div className="max-w-md space-y-2 text-center">
-                <h1 className="text-xl font-semibold">Nothing is assigned to this account</h1>
+                <h1 className="page-title">Nothing is assigned to this account</h1>
                 <p className="text-sm text-muted-foreground">
                     Sign-in worked. This account holds no staff permissions yet, so there is no screen
                     in the console it can open.

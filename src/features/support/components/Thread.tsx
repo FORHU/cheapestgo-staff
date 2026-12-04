@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+import { Check, LockKeyhole, Undo2 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -10,10 +12,17 @@ import { NON_HUMAN_SENDERS, type SupportMessageView } from '@/features/support/t
 import { Composer } from '@/features/support/components/Composer';
 import { useSession } from '@/shared/auth/useSession';
 
-export function Thread({ id }: { id: string }) {
-    const { data, isPending, isError } = useConversation(id);
+export function Thread({ id, customer }: { id: string; customer?: string | null }) {
+    const { data, isPending, isError, isFetching, refetch } = useConversation(id);
     const { can } = useSession();
     const mayReply = can('support.conversations.reply');
+    const transcript = useRef<HTMLOListElement>(null);
+    const followLatest = useRef(true);
+    const messages = data?.messages;
+    useEffect(() => {
+        const list = transcript.current;
+        if (list && followLatest.current) list.scrollTop = list.scrollHeight;
+    }, [messages]);
 
     // Called unconditionally, same as `useConversation` above — the early returns below decide
     // what renders, not whether these mount.
@@ -21,7 +30,10 @@ export function Thread({ id }: { id: string }) {
     const returnToQueue = useReturnToQueue();
 
     if (isPending) return <div className="space-y-3 p-6">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-2/3" />)}</div>;
-    if (isError)   return <p className="p-6 text-sm text-destructive">This conversation could not be read.</p>;
+    if (isError) return <div className="space-y-3 p-5 text-sm" role="alert">
+        <p>This conversation could not be read.</p>
+        <Button size="sm" variant="outline" disabled={isFetching} onClick={() => refetch()}>Retry conversation</Button>
+    </div>;
 
     /**
      * Resolving and returning are both only yours to do while the backend would actually let
@@ -30,17 +42,25 @@ export function Thread({ id }: { id: string }) {
      * (or you're an admin, for whom every chat is). A resolved chat has nothing left to do
      * either action to, so it drops out here too rather than offering a control that 409s.
      */
-    const mayAct = mayReply && data.canWrite && data.conversation.status !== 'resolved';
+    const resolved = data.conversation.status === 'resolved';
+    const mayAct = mayReply && data.canWrite && !resolved;
     const actionError = resolve.isError ? resolve.error : returnToQueue.isError ? returnToQueue.error : null;
+    const status = ({ waiting_human: 'Waiting for support', human_active: 'In progress' } as Record<string, string>)[data.conversation.status]
+        ?? data.conversation.status.replaceAll('_', ' ');
+    const readOnlyReason = resolved ? 'This conversation is resolved.'
+        : !mayReply ? 'Read-only. Replies are sent by the support team.'
+        : data.conversation.assignedAdminId ? 'Assigned to another agent. You have read-only access.'
+        : 'This conversation is waiting for an assignment.';
 
     return (
-        <div className="flex h-full flex-col">
-            <header className="flex items-center justify-between gap-3 border-b px-6 py-3">
-                <div className="space-y-0.5">
-                    <h1 className="text-sm font-semibold">
-                        <code className="rounded bg-muted px-1 py-0.5 text-xs">{data.conversation.reference}</code>
-                    </h1>
-                    <p className="text-xs text-muted-foreground">{data.conversation.status}</p>
+        <div className="flex min-h-0 flex-1 flex-col">
+            <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-4 pt-1 pb-3 sm:px-5">
+                <div className="min-w-0">
+                    <h2 className="truncate text-base font-semibold">{customer || data.conversation.reference}</h2>
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        {customer && <span className="font-mono">{data.conversation.reference}</span>}
+                        <span className="rounded bg-muted px-1.5 py-0.5 capitalize">{status}</span>
+                    </p>
                 </div>
 
                 {mayAct && (
@@ -57,7 +77,7 @@ export function Thread({ id }: { id: string }) {
                                 returnToQueue.mutate(id);
                             }}
                         >
-                            {returnToQueue.isPending ? 'Returning…' : 'Return to queue'}
+                            <Undo2 />{returnToQueue.isPending ? 'Returning…' : 'Return to queue'}
                         </Button>
                         <Button
                             size="sm"
@@ -68,7 +88,7 @@ export function Thread({ id }: { id: string }) {
                                 resolve.mutate(id);
                             }}
                         >
-                            {resolve.isPending ? 'Resolving…' : 'Resolve'}
+                            <Check />{resolve.isPending ? 'Resolving…' : 'Resolve'}
                         </Button>
                     </div>
                 )}
@@ -80,30 +100,17 @@ export function Thread({ id }: { id: string }) {
                 </p>
             )}
 
-            <ol className="flex-1 space-y-4 overflow-y-auto p-6">
+            <ol ref={transcript} aria-label="Conversation transcript" onScroll={e => {
+                const list = e.currentTarget;
+                followLatest.current = list.scrollHeight - list.clientHeight - list.scrollTop < 48;
+            }} className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-background p-4 sm:p-6">
+                {data.messages.length === 0 && <li className="text-center text-sm text-muted-foreground">No messages yet.</li>}
                 {data.messages.map((m) => <li key={m.id}><Turn message={m} /></li>)}
             </ol>
 
-            {/*
-              * Two different reasons not to show a composer, and they deserve different words.
-              *
-              * Without the permission, this reader never answers customers — a Finance Manager
-              * checking what was promised about a refund. Saying "assigned to someone else"
-              * would suggest it could be theirs.
-              *
-              * With the permission but `canWrite` false, the chat belongs to another Agent.
-              * Absent rather than disabled: a disabled box invites someone to work out why, and
-              * the answer is "this is not yours", which is better said than implied.
-              */}
-            {!mayReply
-                ? <p className="border-t px-6 py-4 text-sm text-muted-foreground">
-                      Read-only. Replies are sent by the support team.
-                  </p>
-                : data.canWrite
-                    ? <Composer conversationId={id} />
-                    : <p className="border-t px-6 py-4 text-sm text-muted-foreground">
-                          Assigned to someone else. You can read this, not answer it.
-                      </p>}
+            {mayAct ? <Composer conversationId={id} /> : <p className="flex items-center gap-2 border-t px-4 py-4 text-sm text-muted-foreground">
+                <LockKeyhole size={15} aria-hidden className="shrink-0" />{readOnlyReason}
+            </p>}
         </div>
     );
 }
@@ -117,21 +124,22 @@ export function Thread({ id }: { id: string }) {
  * rendering decision, so it belongs here and not in whatever ships the AI.
  */
 function Turn({ message }: { message: SupportMessageView }) {
-    const fromCustomer = message.senderType === 'customer';
+    const fromCustomer = message.senderType === 'guest' || message.senderType === 'customer';
     const nonHuman     = NON_HUMAN_SENDERS.includes(message.senderType);
 
     return (
-        <div className={cn('max-w-[46rem] space-y-1', fromCustomer ? 'mr-auto' : 'ml-auto')}>
+        <div className={cn('w-fit max-w-[92%] space-y-1.5 sm:max-w-[85%]', fromCustomer ? 'mr-auto' : 'ml-auto')}>
             <div className={cn('flex items-center gap-2', fromCustomer ? '' : 'justify-end')}>
-                {nonHuman && <Badge variant="assistant">{message.senderType}</Badge>}
+                {nonHuman ? <Badge variant="assistant">{message.senderType}</Badge>
+                    : <span className="text-xs font-semibold capitalize">{fromCustomer ? 'Customer' : message.senderType === 'agent' ? 'Support team' : message.senderType}</span>}
                 <time className="text-xs text-muted-foreground" dateTime={message.createdAt}>
-                    {new Date(message.createdAt).toLocaleString()}
+                    {new Date(message.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </time>
             </div>
 
             <div className={cn(
-                'rounded-lg border px-4 py-2 text-sm whitespace-pre-wrap',
-                fromCustomer ? 'bg-card' : 'bg-primary/5',
+                'rounded-xl border px-3.5 py-2.5 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap',
+                fromCustomer ? 'rounded-tl-sm bg-card' : 'rounded-tr-sm border-primary/15 bg-secondary',
                 nonHuman && 'border-assistant/40 bg-assistant/5',
             )}>
                 {message.body}
@@ -143,7 +151,7 @@ function Turn({ message }: { message: SupportMessageView }) {
               * rendering that may differ from the one the conversation actually contained.
               */}
             {message.translatedBody && (
-                <p className="rounded-md bg-muted px-4 py-2 text-xs text-muted-foreground">
+                <p className="rounded-md bg-muted px-4 py-2 text-xs wrap-anywhere text-muted-foreground">
                     {message.translatedBody}
                 </p>
             )}

@@ -18,7 +18,7 @@ test('staff enrollment completes before the console looks up the session', async
         sessionLookups.push(route.request().url());
         return route.fulfill({ json: { user: { role: 'support_agent', permissions: ['support.conversations.view'] } } });
     });
-    await page.route('**/api/v2/admin/support/conversations*', route => route.fulfill({ json: { conversations: [] } }));
+    await page.route('**/api/v2/admin/support/conversations*', route => route.fulfill({ json: { data: [] } }));
 
     await page.goto('/login');
     await page.getByLabel('Email', { exact: true }).fill('agent@example.test');

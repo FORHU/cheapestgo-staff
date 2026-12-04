@@ -116,8 +116,8 @@ export function LoginForm() {
     return (
         <div className="w-full max-w-sm space-y-6">
             <header className="space-y-1">
-                <h1 className="text-xl font-semibold">Staff sign-in</h1>
-                <p className="text-sm text-muted-foreground">Sign in to the staff console.</p>
+                <h1 className="page-title">Staff sign-in</h1>
+                <p className="text-sm text-muted-foreground">Use your staff email to access your workspace.</p>
             </header>
 
             <form onSubmit={onSubmit} className="space-y-4">
@@ -148,7 +148,7 @@ export function LoginForm() {
             <div className="relative">
                 <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
                 <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">Or</span>
+                    <span className="bg-card px-2 text-muted-foreground">Or</span>
                 </div>
             </div>
 

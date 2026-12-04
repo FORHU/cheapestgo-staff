@@ -44,8 +44,8 @@ export default function DestinationsPage() {
 
     if (!can('suppliers.view')) {
         return (
-            <div className="space-y-6 p-8">
-                <h1 className="text-xl font-semibold">Destinations</h1>
+            <div className="console-page">
+                <h1 className="page-title">Destinations</h1>
                 <p className="text-sm text-muted-foreground">This account may not read destinations.</p>
             </div>
         );
@@ -72,10 +72,10 @@ export default function DestinationsPage() {
     const current = data?.page ?? page;
 
     return (
-        <div className="space-y-6 p-8">
+        <div className="console-page">
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div className="space-y-1">
-                    <h1 className="text-xl font-semibold">Destinations</h1>
+                    <h1 className="page-title">Destinations</h1>
                     <p className="text-sm text-muted-foreground">
                         The places we present, and their content.
                     </p>

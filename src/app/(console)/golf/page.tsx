@@ -43,8 +43,8 @@ export default function GolfPage() {
 
     if (!can('bookings.view')) {
         return (
-            <div className="space-y-6 p-8">
-                <h1 className="text-xl font-semibold">Golf</h1>
+            <div className="console-page">
+                <h1 className="page-title">Golf</h1>
                 <p className="text-sm text-muted-foreground">This account may not read golf courses.</p>
             </div>
         );
@@ -63,9 +63,9 @@ export default function GolfPage() {
     const open = data?.data.find(c => c.id === openId) ?? null;
 
     return (
-        <div className="space-y-6 p-8">
+        <div className="console-page">
             <header className="space-y-1">
-                <h1 className="text-xl font-semibold">Golf</h1>
+                <h1 className="page-title">Golf</h1>
                 <p className="text-sm text-muted-foreground">
                     Courses, their schedules and their extras. <span className="font-medium">Read-only</span> —
                     nothing here publishes a course or answers a booking.
