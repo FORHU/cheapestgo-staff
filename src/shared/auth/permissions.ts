@@ -19,6 +19,7 @@ export const PERMISSIONS = [
     'suppliers.view', 'suppliers.manage',
     'support.conversations.view', 'support.conversations.reply',
     'support.conversations.assign', 'support.conversations.resolve',
+    'support.conversations.escalate', 'support.escalations.receive',
     'staff.view', 'staff.invite', 'staff.manage', 'staff.permissions.manage',
     'audit_logs.view', 'reports.view', 'system_settings.manage',
 ] as const;
@@ -41,7 +42,9 @@ export function isPermission(value: unknown): value is Permission {
  * this stays as the fallback for whatever that response doesn't cover yet — a cached response
  * from before #107 shipped, or a role this map knows about before the API does.
  */
-const adminPermissions = PERMISSIONS.filter(permission => permission !== 'support.conversations.assign');
+// A legacy /auth/me cannot advertise the department escalation endpoints.
+const adminPermissions = PERMISSIONS.filter(permission => permission !== 'support.conversations.assign'
+    && permission !== 'support.conversations.escalate' && permission !== 'support.escalations.receive');
 const BY_ROLE: Record<string, readonly Permission[]> = {
     super_admin: adminPermissions,
     admin: adminPermissions,

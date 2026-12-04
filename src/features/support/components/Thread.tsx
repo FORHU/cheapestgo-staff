@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, FileText, LockKeyhole, MessageSquare, Undo2 } from 'lucide-react';
+import { Check, FileText, Flag, LockKeyhole, MessageSquare, Undo2 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -13,6 +13,7 @@ import { Composer } from '@/features/support/components/Composer';
 import { attachmentHref } from '@/features/support/api/desk.api';
 import { Assignment, Holder } from './Assignment';
 import { InternalNotes } from './InternalNotes';
+import { ThreadEscalations } from './Escalations';
 import { useSession } from '@/shared/auth/useSession';
 
 export function Thread({ id, customer }: { id: string; customer?: string | null }) {
@@ -20,15 +21,18 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
     const { can, user } = useSession();
     const mayReply = can('support.conversations.reply');
     const notes = useInternalNotes(id, mayReply && !!data && !isError);
-    const [showNotes, setShowNotes] = useState(false);
-    const notesOpen = mayReply && showNotes;
+    const mayEscalate = can('support.conversations.escalate');
+    const [view, setView] = useState<'messages' | 'notes' | 'escalations'>('messages');
+    const notesOpen = mayReply && view === 'notes';
+    const escalationsOpen = mayEscalate && view === 'escalations';
+    const messagesOpen = !notesOpen && !escalationsOpen;
     const transcript = useRef<HTMLOListElement>(null);
     const followLatest = useRef(true);
     const messages = data?.messages;
     useEffect(() => {
         const list = transcript.current;
-        if (list && !notesOpen && followLatest.current) list.scrollTop = list.scrollHeight;
-    }, [messages, notesOpen]);
+        if (list && messagesOpen && followLatest.current) list.scrollTop = list.scrollHeight;
+    }, [messages, messagesOpen]);
 
     // Called unconditionally, same as `useConversation` above — the early returns below decide
     // what renders, not whether these mount.
@@ -110,18 +114,21 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
                 </p>
             )}
 
-            {mayReply && <div role="group" aria-label="Conversation view" className="flex shrink-0 gap-1 border-b px-3 py-1.5 sm:px-4">
-                <Button variant={notesOpen ? 'ghost' : 'secondary'} size="sm" aria-pressed={!notesOpen} onClick={() => setShowNotes(false)}>
+            {(mayReply || mayEscalate) && <div role="group" aria-label="Conversation view" className="flex shrink-0 flex-wrap gap-1 border-b px-3 py-1.5 sm:px-4">
+                <Button variant={messagesOpen ? 'secondary' : 'ghost'} size="sm" aria-pressed={messagesOpen} onClick={() => setView('messages')}>
                     <MessageSquare aria-hidden />Customer messages
                 </Button>
-                <Button variant={notesOpen ? 'secondary' : 'ghost'} size="sm" aria-pressed={notesOpen} onClick={() => setShowNotes(true)}>
+                {mayReply && <Button variant={notesOpen ? 'secondary' : 'ghost'} size="sm" aria-pressed={notesOpen} onClick={() => setView('notes')}>
                     <LockKeyhole aria-hidden />Internal notes
                     {notes.isSuccess && notes.data.length > 0 && <span className="rounded bg-muted px-1.5 font-mono text-xs text-muted-foreground">
                         {notes.data.length}<span className="sr-only"> saved</span>
                     </span>}
-                </Button>
+                </Button>}
+                {mayEscalate && <Button variant={escalationsOpen ? 'secondary' : 'ghost'} size="sm" aria-pressed={escalationsOpen} onClick={() => setView('escalations')}>
+                    <Flag aria-hidden />Escalations
+                </Button>}
             </div>}
-            <div className={notesOpen ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>
+            <div className={messagesOpen ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
                 <ol ref={transcript} aria-label="Conversation transcript" onScroll={e => {
                     const list = e.currentTarget;
                     followLatest.current = list.scrollHeight - list.clientHeight - list.scrollTop < 48;
@@ -135,6 +142,7 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
                 </p>}
             </div>
             {mayReply && <InternalNotes id={id} active={notesOpen} notes={notes} />}
+            {mayEscalate && <ThreadEscalations id={id} active={escalationsOpen} canSend={data.canWrite && !resolved} />}
         </div>
     );
 }
