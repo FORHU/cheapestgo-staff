@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/http';
 import type { useInbox } from '@/features/support/hooks/queries';
 import type { InboxFilter } from '@/features/support/types';
+import { Holder } from './Assignment';
 
 const empty: Record<InboxFilter, string> = {
     unassigned: 'No conversations waiting',
@@ -74,6 +75,7 @@ export function InboxList({ queue, filter, selectedId, limit, expanded }: {
                                 <span className="font-mono">{row.reference}</span>
                                 <span>·</span><span>{row.messageCount} {row.messageCount === 1 ? 'message' : 'messages'}</span>
                                 {row.locale !== 'en' && <span className="uppercase">{row.locale}</span>}
+                                <Holder conversation={row} />
                             </p>
                         </div>
                         <span className={expanded ? 'shrink-0 sm:w-28' : 'shrink-0'}><span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold capitalize',

@@ -9,6 +9,7 @@ import type { InboxFilter } from '@/features/support/types';
  */
 export const deskKeys = {
     all:          ['desk'] as const,
+    staff:        ['desk', 'staff'] as const,
     inbox:        () => [...deskKeys.all, 'inbox'] as const,
     inboxFilter:  (filter: InboxFilter) => [...deskKeys.inbox(), filter] as const,
     conversations: () => [...deskKeys.all, 'conversation'] as const,

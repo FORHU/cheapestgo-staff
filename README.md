@@ -69,6 +69,6 @@ unwritten screen are different answers.
 
 ## What is deliberately not here
 
-- **Attachments, assignment, internal notes, resolve.** The API client has them; no screens yet.
+- **Attachments and internal notes.** These still need desk screens.
 - **Anything AI.** `SenderType` has room for a turn nobody typed and `Thread` renders one
   distinctly. Nothing produces one.

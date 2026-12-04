@@ -59,7 +59,7 @@ function Desk({ mayReply }: { mayReply: boolean }) {
                 <section aria-label="Conversation queue" className={`min-h-0 min-w-0 flex-1 flex-col ${id ? 'hidden md:flex md:border-r' : 'flex'}`}>
                     <nav aria-label="Inbox queues" className="flex shrink-0 flex-wrap gap-1 border-b p-2">
                         {available.map(({ id: filter, label, icon: Icon }) => (
-                            <Link key={filter} href={inboxHref(filter)} scroll={false} aria-current={filter === current.id ? 'page' : undefined}
+                            <Link key={filter} href={inboxHref(filter, validId ? id : undefined)} scroll={false} aria-current={filter === current.id ? 'page' : undefined}
                                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold ${filter === current.id ? 'bg-secondary text-secondary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>
                                 <Icon size={14} aria-hidden />{label}
                             </Link>

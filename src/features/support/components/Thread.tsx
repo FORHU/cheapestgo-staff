@@ -10,11 +10,12 @@ import { useConversation, useResolve, useReturnToQueue } from '@/features/suppor
 import { actionErrorMessage } from '@/features/support/lib/errors';
 import { NON_HUMAN_SENDERS, type SupportMessageView } from '@/features/support/types';
 import { Composer } from '@/features/support/components/Composer';
+import { Assignment, Holder } from './Assignment';
 import { useSession } from '@/shared/auth/useSession';
 
 export function Thread({ id, customer }: { id: string; customer?: string | null }) {
     const { data, isPending, isError, isFetching, refetch } = useConversation(id);
-    const { can } = useSession();
+    const { can, user } = useSession();
     const mayReply = can('support.conversations.reply');
     const transcript = useRef<HTMLOListElement>(null);
     const followLatest = useRef(true);
@@ -60,12 +61,16 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
                     <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         {customer && <span className="font-mono">{data.conversation.reference}</span>}
                         <span className="rounded bg-muted px-1.5 py-0.5 capitalize">{status}</span>
+                        <Holder conversation={data.conversation} />
                     </p>
                 </div>
 
+                {user && can('support.conversations.assign') && !resolved && (
+                    <Assignment key={data.conversation.assignedAdminId} conversation={data.conversation} userId={user.id} />
+                )}
                 {mayAct && (
                     <div className="flex items-center gap-2">
-                        <Button
+                        {user?.id === data.conversation.assignedAdminId && <Button
                             size="sm"
                             variant="outline"
                             disabled={resolve.isPending || returnToQueue.isPending}
@@ -78,7 +83,7 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
                             }}
                         >
                             <Undo2 />{returnToQueue.isPending ? 'Returning…' : 'Return to queue'}
-                        </Button>
+                        </Button>}
                         <Button
                             size="sm"
                             disabled={resolve.isPending || returnToQueue.isPending}

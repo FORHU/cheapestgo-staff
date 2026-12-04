@@ -59,6 +59,10 @@ export function useAssign() {
     return useMutation({ mutationFn: (v: { id: string; toAdminId: string }) => api.assign(v.id, v.toAdminId) });
 }
 
+export function useDeskStaff() {
+    return useQuery({ queryKey: deskKeys.staff, queryFn: api.fetchDeskStaff });
+}
+
 /**
  * The one case the stream cannot cover: a request that fails before the server publishes
  * anything. Nothing changed, so nothing arrives, and a screen left mid-action would stay there.
