@@ -7,8 +7,9 @@ const people = [
     { id: 'agent', name: 'Jo Chan' },
     { id: 'colleague', name: 'Kim Tan' },
 ];
-const chat = { id: 'chat', reference: 'CS-100', status: 'waiting_human', locale: 'en',
-    customerEmail: 'traveler@example.test', urgency: 'normal', messageCount: 1 };
+const chat = { id: '72fe76be-ea7e-4d06-8e1c-d74702c7d063', reference: 'CS-100', status: 'waiting_human', locale: 'en',
+    customerEmail: 'traveler@example.test', urgency: 'normal', messageCount: 1,
+    createdAt: '2026-01-13T09:00:00Z', updatedAt: '2026-01-13T09:00:00Z' };
 
 test('a manager gives and reassigns a chat; an agent watches Mine and returns it', async ({ browser, baseURL }) => {
     let holder: string | null = null;
@@ -44,7 +45,7 @@ test('a manager gives and reassigns a chat; an agent watches Mine and returns it
                 const visible = filter === 'mine' ? holder === id : filter === 'assigned' ? !!holder : !holder;
                 return route.fulfill({ json: { data: visible ? [conversation] : [] } });
             }
-            if (path.endsWith('/chat')) return route.fulfill({ json: {
+            if (path.endsWith(`/conversations/${chat.id}`)) return route.fulfill({ json: {
                 data: { conversation, messages: [], canWrite: holder === id },
             } });
             if (path.endsWith('/assign') || path.endsWith('/return')) {
@@ -56,24 +57,25 @@ test('a manager gives and reassigns a chat; an agent watches Mine and returns it
                     expect(route.request().postData()).toBeNull();
                     holder = null;
                 }
-                for (const stream of streams) stream.write('event: support\ndata: {"conversationId":"chat","messageId":null}\n\n');
+                const event = JSON.stringify({ conversationId: chat.id, messageId: null });
+                for (const stream of streams) stream.write(`event: support\ndata: ${event}\n\n`);
                 return route.fulfill({ json: { success: true } });
             }
             return route.fulfill({ status: 404 });
         });
         await page.goto(`${baseURL}/support`);
-        await expect(page.getByText('Live', { exact: true })).toBeVisible();
+        await expect(page.getByRole('status').filter({ hasText: 'Live' })).toBeVisible();
         return page;
     }
 
-    const row = (page: Page) => page.getByRole('button', { name: /CS-100/ });
+    const row = (page: Page) => page.getByRole('link', { name: /CS-100/ });
     try {
         const manager = await desk('manager');
         const agent = await desk('agent');
         await row(manager).click();
         await row(agent).click();
         await expect(agent.getByRole('button', { name: /^(Reassign|Assign|Return to queue)$/ })).toHaveCount(0);
-        await agent.getByRole('button', { name: 'Mine' }).click();
+        await agent.getByRole('link', { name: 'Mine', exact: true }).click();
         await expect(row(agent)).toHaveCount(0);
 
         await manager.getByRole('button', { name: 'Assign', exact: true }).click();

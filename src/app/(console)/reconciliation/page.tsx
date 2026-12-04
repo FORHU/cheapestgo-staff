@@ -40,8 +40,8 @@ export default function ReconciliationPage() {
 
     if (!can('payments.view')) {
         return (
-            <div className="space-y-6 p-8">
-                <h1 className="text-xl font-semibold">Reconciliation</h1>
+            <div className="console-page">
+                <h1 className="page-title">Reconciliation</h1>
                 <p className="text-sm text-muted-foreground">This account may not read payments.</p>
             </div>
         );
@@ -50,9 +50,9 @@ export default function ReconciliationPage() {
     const refused = isError && error instanceof ApiError && (error.status === 401 || error.status === 403);
 
     return (
-        <div className="space-y-6 p-8">
+        <div className="console-page">
             <header className="space-y-1">
-                <h1 className="text-xl font-semibold">Reconciliation</h1>
+                <h1 className="page-title">Reconciliation</h1>
                 <p className="text-sm text-muted-foreground">
                     Payments Stripe captured with no booking behind them. Worked out fresh on every visit:
                     an item disappears once its booking exists, and there is nothing to dismiss.

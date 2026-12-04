@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 
 import { Providers } from '@/app/providers';
+import mark from '@/shared/components/brand-mark.svg';
 import './globals.css';
 
 /**
  * English only, and no locale segment. This console is read by the team, not by customers.
  */
 export const metadata: Metadata = {
-    title: { default: 'Admin — CheapestGo', template: '%s — Admin' },
-    description: 'Back office.',
+    title: { default: 'Staff Console | CheapestGo', template: '%s | CheapestGo Staff' },
+    description: 'CheapestGo staff operations and customer support.',
+    icons: { icon: mark.src },
     robots: { index: false, follow: false },
 };
 

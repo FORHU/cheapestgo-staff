@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Send } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/button';
 import { Textarea } from '@/shared/components/ui/textarea';
@@ -25,22 +26,23 @@ export function Composer({ conversationId }: { conversationId: string }) {
     };
 
     return (
-        <div className="space-y-2 border-t p-4">
+        <div className="shrink-0 space-y-2 border-t bg-card p-3 sm:p-4">
+            <label htmlFor="desk-reply" className="text-xs font-semibold">Reply to customer</label>
             <Textarea
+                id="desk-reply"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                placeholder="Reply…"
+                placeholder="Write a reply…"
                 disabled={reply.isPending}
                 // Enter sends, Shift+Enter breaks the line — what every chat does, and an
                 // Agent types all day without thinking about it.
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
             />
             <div className="flex items-center justify-between gap-3">
-                <p className="text-xs text-destructive" role="alert">
-                    {reply.isError ? 'That did not send. Try again.' : ' '}
-                </p>
+                {reply.isError ? <p className="text-xs text-destructive" role="alert">That did not send. Try again.</p>
+                    : <p className="text-xs text-muted-foreground">Shift + Enter for a new line</p>}
                 <Button onClick={send} disabled={body.trim().length === 0 || reply.isPending} size="sm">
-                    {reply.isPending ? 'Sending…' : 'Send'}
+                    <Send />{reply.isPending ? 'Sending…' : 'Send reply'}
                 </Button>
             </div>
         </div>

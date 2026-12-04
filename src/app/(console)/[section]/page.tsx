@@ -19,9 +19,9 @@ export default async function SectionStub({ params }: { params: Promise<{ sectio
     if (!found || found.built) notFound();
 
     return (
-        <div className="space-y-6 p-8">
+        <div className="console-page">
             <header className="space-y-1">
-                <h1 className="text-xl font-semibold">{found.label}</h1>
+                <h1 className="page-title">{found.label}</h1>
                 <p className="text-sm text-muted-foreground">{found.blurb}</p>
             </header>
             <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">

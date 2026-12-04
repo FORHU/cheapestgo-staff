@@ -1,7 +1,7 @@
 import { env } from '@/shared/lib/env';
 
 /**
- * Every call carries the session cookie, because every call is same-origin (next.config.ts).
+ * Every call carries the session cookie through the same-origin API proxy.
  *
  * `credentials: 'include'` is stated rather than relied upon: the default is `same-origin`,
  * which happens to be correct here, and would silently stop being correct the day someone

@@ -75,8 +75,8 @@ export default function CustomersPage() {
 
     if (!can('users.view')) {
         return (
-            <div className="space-y-6 p-8">
-                <h1 className="text-xl font-semibold">Customers</h1>
+            <div className="console-page">
+                <h1 className="page-title">Customers</h1>
                 <p className="text-sm text-muted-foreground">This account may not read customers.</p>
             </div>
         );
@@ -90,9 +90,9 @@ export default function CustomersPage() {
     const rows = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 
     return (
-        <div className="space-y-6 p-8">
+        <div className="console-page">
             <header className="space-y-1">
-                <h1 className="text-xl font-semibold">Customers</h1>
+                <h1 className="page-title">Customers</h1>
                 <p className="text-sm text-muted-foreground">Accounts, and what they have booked.</p>
             </header>
 

@@ -50,8 +50,8 @@ export default function PaymentsPage() {
 
     if (!can('payments.view')) {
         return (
-            <div className="space-y-6 p-8">
-                <h1 className="text-xl font-semibold">Payments</h1>
+            <div className="console-page">
+                <h1 className="page-title">Payments</h1>
                 <p className="text-sm text-muted-foreground">This account may not read payments.</p>
             </div>
         );
@@ -70,9 +70,9 @@ export default function PaymentsPage() {
     const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
 
     return (
-        <div className="space-y-6 p-8">
+        <div className="console-page">
             <header className="space-y-1">
-                <h1 className="text-xl font-semibold">Payments</h1>
+                <h1 className="page-title">Payments</h1>
                 <p className="text-sm text-muted-foreground">
                     Charges as Stripe reports them. One row is one payment, not one booking.
                 </p>
