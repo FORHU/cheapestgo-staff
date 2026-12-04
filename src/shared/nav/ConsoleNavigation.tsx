@@ -12,7 +12,7 @@ import { Brand } from '@/shared/components/Brand';
 import type { Section, SectionGroup } from './sections';
 
 const icons: Record<string, LucideIcon> = {
-    '': LayoutDashboard, analytics: ChartNoAxesCombined, revenue: CircleDollarSign, support: Inbox,
+    '': LayoutDashboard, analytics: ChartNoAxesCombined, revenue: CircleDollarSign, support: Inbox, escalations: Flag,
     bookings: CalendarDays, payments: CreditCard, reconciliation: ListChecks, deals: BadgePercent,
     destinations: MapPin, golf: Flag, reviews: Star, suppliers: Activity, travelgatex: Hotel,
     duffel: Plane, customers: UsersRound, users: ShieldCheck, audit: ScrollText, mobile: Smartphone,

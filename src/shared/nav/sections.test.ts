@@ -45,10 +45,16 @@ describe('navFor', () => {
         expect(groups[0].sections).toHaveLength(1);
     });
 
-    it('gives an admin every section', () => {
-        const all = NAV.flatMap(g => g.sections.map(s => s.slug));
-        expect(rowsFor('admin')).toEqual(all);
+    it('keeps the receiving department queue out of the general admin navigation', () => {
+        const general = NAV.flatMap(g => g.sections.map(s => s.slug)).filter(s => s !== 'escalations');
+        expect(rowsFor('admin')).toEqual(general);
         expect(landingFor(canFor('admin'))).toBe('/');
+    });
+
+    it('lands a staff member with only the department grant directly on their queue', () => {
+        const can = (permission: Permission) => permission === 'support.escalations.receive';
+        expect(navFor(can).flatMap(g => g.sections.map(s => s.slug))).toEqual(['escalations']);
+        expect(landingFor(can)).toBe('/escalations');
     });
 
     it('gives a customer who reached a staff URL nothing at all', () => {
