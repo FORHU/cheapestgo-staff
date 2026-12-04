@@ -26,14 +26,14 @@ const toView = (m: ApiMessage): SupportMessageView => ({
     attachments: m.attachments ?? [],
 });
 
-export async function fetchInbox(filter: InboxFilter): Promise<InboxRow[]> {
-    const res = await http.get<{ data: InboxRow[] }>(`/admin/support/conversations?filter=${filter}`);
+export async function fetchInbox(filter: InboxFilter, signal?: AbortSignal): Promise<InboxRow[]> {
+    const res = await http.get<{ data: InboxRow[] }>(`/admin/support/conversations?filter=${filter}`, signal);
     return res.data;
 }
 
-export async function fetchConversation(id: string): Promise<AgentConversation> {
+export async function fetchConversation(id: string, signal?: AbortSignal): Promise<AgentConversation> {
     const res = await http.get<{ data: { conversation: AgentConversation['conversation']; messages: ApiMessage[]; canWrite: boolean } }>(
-        `/admin/support/conversations/${id}`);
+        `/admin/support/conversations/${id}`, signal);
     return { ...res.data, messages: res.data.messages.map(toView) };
 }
 
@@ -45,8 +45,8 @@ export async function reply(id: string, body: string, attachmentIds: string[] = 
     return toView(res.data);
 }
 
-export async function fetchDeskStaff(): Promise<DeskStaff[]> {
-    const res = await http.get<{ data: { agents: DeskStaff[] } }>('/admin/support/agents');
+export async function fetchDeskStaff(signal?: AbortSignal): Promise<DeskStaff[]> {
+    const res = await http.get<{ data: { agents: DeskStaff[] } }>('/admin/support/agents', signal);
     return res.data.agents;
 }
 

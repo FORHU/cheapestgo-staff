@@ -13,6 +13,7 @@ const chat = { id: '72fe76be-ea7e-4d06-8e1c-d74702c7d063', reference: 'CS-100', 
 
 test('a manager gives and reassigns a chat; an agent watches Mine and returns it', async ({ browser, baseURL }) => {
     let holder: string | null = null;
+    let finishFirstMineRead: (() => Promise<void>) | undefined;
     const streams = new Set<ServerResponse>();
     const rosterRequests: string[] = [];
     const events = createServer((req, res) => {
@@ -43,7 +44,13 @@ test('a manager gives and reassigns a chat; an agent watches Mine and returns it
             if (path.endsWith('/conversations')) {
                 const filter = url.searchParams.get('filter');
                 const visible = filter === 'mine' ? holder === id : filter === 'assigned' ? !!holder : !holder;
-                return route.fulfill({ json: { data: visible ? [conversation] : [] } });
+                const snapshot = { data: visible ? [conversation] : [] };
+                if (id === 'agent' && filter === 'mine' && !finishFirstMineRead) {
+                    // Let the assignment event overtake the initial, empty Mine snapshot.
+                    finishFirstMineRead = () => route.fulfill({ json: snapshot });
+                    return;
+                }
+                return route.fulfill({ json: snapshot });
             }
             if (path.endsWith(`/conversations/${chat.id}`)) return route.fulfill({ json: {
                 data: { conversation, messages: [], canWrite: holder === id },
@@ -76,7 +83,7 @@ test('a manager gives and reassigns a chat; an agent watches Mine and returns it
         await row(agent).click();
         await expect(agent.getByRole('button', { name: /^(Reassign|Assign|Return to queue)$/ })).toHaveCount(0);
         await agent.getByRole('link', { name: 'Mine', exact: true }).click();
-        await expect(row(agent)).toHaveCount(0);
+        await expect.poll(() => !!finishFirstMineRead).toBe(true);
 
         await manager.getByRole('button', { name: 'Assign', exact: true }).click();
         const picker = manager.getByRole('combobox', { name: 'Assign to' });
@@ -84,6 +91,7 @@ test('a manager gives and reassigns a chat; an agent watches Mine and returns it
         await picker.selectOption('agent');
         await manager.getByRole('button', { name: 'Confirm assignment' }).click();
         await expect(row(agent)).toContainText('Assigned to Jo Chan', { timeout: 1000 });
+        await finishFirstMineRead!();
         await expect(agent.getByText('Assigned to Jo Chan', { exact: true })).toHaveCount(2);
 
         await manager.getByRole('button', { name: 'Reassign' }).click();
