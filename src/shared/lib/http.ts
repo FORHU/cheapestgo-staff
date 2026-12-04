@@ -29,6 +29,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const http = {
-    get:  <T>(path: string, signal?: AbortSignal) => request<T>(path, { signal }),
+    get:  <T>(path: string, signal?: AbortSignal, cache?: RequestCache) => request<T>(path, { signal, cache }),
     post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }),
+    delete: (path: string) => request<void>(path, { method: 'DELETE' }),
 };

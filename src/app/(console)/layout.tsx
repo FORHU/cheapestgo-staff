@@ -7,13 +7,17 @@ import { ChevronRight, Menu, PanelsTopLeft } from 'lucide-react';
 
 import { navFor } from '@/shared/nav/sections';
 import { ConsoleNavigation } from '@/shared/nav/ConsoleNavigation';
-import { useSession } from '@/shared/auth/useSession';
+import { SessionProvider, useSession } from '@/shared/auth/useSession';
 import { useDeskStream } from '@/features/support/hooks/useDeskStream';
 import { StreamStatus } from '@/features/support/components/StreamStatus';
 import { http } from '@/shared/lib/http';
 import { Button } from '@/shared/components/ui/button';
 
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
+    return <SessionProvider><ConsoleShell>{children}</ConsoleShell></SessionProvider>;
+}
+
+function ConsoleShell({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const router = useRouter();
     const queryClient = useQueryClient();

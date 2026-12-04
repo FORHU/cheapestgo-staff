@@ -69,6 +69,7 @@
   .console-page td { @apply py-3; }
   .console-page footer { @apply flex-wrap; }
   .surface { @apply min-w-0 overflow-hidden rounded-xl border bg-card; }
+  .staff-field { @apply h-10 rounded-md border border-input bg-background px-3 text-sm; }
   .section-title { @apply text-lg leading-tight font-semibold tracking-tight; }
   .meta-label { @apply text-[11px] font-semibold tracking-[0.1em] uppercase; }
   .icon-tile { @apply flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground; }

@@ -1,21 +1,19 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { RefreshCw, UserPlus } from 'lucide-react';
 
 import { useSession } from '@/shared/auth/useSession';
 import { ApiError } from '@/shared/lib/http';
 import { Button } from '@/shared/components/ui/button';
 import { useStaff } from '@/features/staff/hooks/queries';
 import { StaffTable, StaffTableSkeleton } from '@/features/staff/components/StaffTable';
-import type { StaffScope, StaffStatus } from '@/features/staff/types';
+import { InviteStaff } from '@/features/staff/components/InviteStaff';
+import { MemberAccess } from '@/features/staff/components/MemberAccess';
+import { availableStaffRoles, roleName, type StaffScope, type StaffStatus } from '@/features/staff/types';
 
 /**
  * Who works here (#115).
- *
- * Read-only. `POST /admin/users/:id/ban`, `/unban` and `/promote` all exist, and none is wired:
- * changing what a colleague may do is an action with real consequences, and `/promote` in
- * particular is the subject of an open question about who may grant what (#122, #135). It
- * belongs behind its own ticket, not beside a list somebody is reading.
  *
  * The list is narrowed to staff on the client because `GET /admin/users` returns every account
  * — customers included — and offers no role parameter. The scope control says so out loud, and
@@ -32,21 +30,27 @@ const API_ROW_LIMIT = 500;
 const STATUSES: { id: StaffStatus; label: string }[] = [
     { id: 'any', label: 'Any status' },
     { id: 'active', label: 'Active' },
-    { id: 'banned', label: 'Banned' },
+    { id: 'banned', label: 'Suspended' },
 ];
 
 const FIELD =
     'h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 export default function StaffPage() {
-    const { can, loading: sessionLoading } = useSession();
+    const { can, user, loading: sessionLoading } = useSession();
+    // The staging API also requires the administrator role on both admin routers.
+    const administrator = user?.role === 'admin' && can('staff.view');
+    const directory = administrator && can('users.view');
+    const canInvite = administrator && can('staff.invite');
+    const [memberId, setMemberId] = useState<string | null>(null);
+    const [inviting, setInviting] = useState(false);
 
     const [search, setSearch] = useState('');
     const [scope, setScope] = useState<StaffScope>('staff');
     const [status, setStatus] = useState<StaffStatus>('any');
     const [page, setPage] = useState(1);
 
-    const { data, isPending, isError, error } = useStaff(can('staff.view'));
+    const { data, isPending, isFetching, isError, error, refetch } = useStaff(directory);
 
     /** Built from the roles actually returned, so the control never offers an empty filter. */
     const scopes = useMemo(() => {
@@ -55,7 +59,7 @@ export default function StaffPage() {
             .sort();
         return [
             { id: 'staff' as StaffScope, label: 'Staff only' },
-            ...roles.map(r => ({ id: r as StaffScope, label: r })),
+            ...roles.map(r => ({ id: r as StaffScope, label: roleName(r) })),
             { id: 'all' as StaffScope, label: 'All accounts (incl. customers)' },
         ];
     }, [data]);
@@ -77,7 +81,7 @@ export default function StaffPage() {
     // Nothing is drawn until it is known what may be drawn — the same rule as the sidebar.
     if (sessionLoading) return null;
 
-    if (!can('staff.view')) {
+    if (!administrator || (!directory && !canInvite)) {
         return (
             <div className="console-page">
                 <h1 className="page-title">Staff</h1>
@@ -92,15 +96,19 @@ export default function StaffPage() {
     // longer exists, and recomputing is cheaper than an effect chasing it.
     const current = Math.min(page, totalPages);
     const rows = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+    const member = directory && data?.users.find(u => u.id === memberId);
+    const roles = availableStaffRoles(user.permissions, data?.users);
+    if (member && !isError) return <MemberAccess key={member.id} member={member} roles={roles} onBack={() => setMemberId(null)} />;
 
     return (
         <div className="console-page">
-            <header className="space-y-1">
-                <h1 className="page-title">Staff</h1>
-                <p className="text-sm text-muted-foreground">Who works here, and the role they hold.</p>
+            <header className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="page-title">Staff directory</h1>
+                {canInvite && !inviting && <Button onClick={() => setInviting(true)}><UserPlus /> Invite staff</Button>}
             </header>
-
-            <div className="flex flex-wrap items-end gap-2">
+            {canInvite && inviting && <InviteStaff roles={roles} onClose={() => setInviting(false)} />}
+            {directory && <>
+            <div className="flex flex-wrap items-end gap-3">
                 <div className="flex flex-col gap-1">
                     <label htmlFor="q" className="text-xs text-muted-foreground">Search</label>
                     <input
@@ -147,22 +155,23 @@ export default function StaffPage() {
                         Clear
                     </Button>
                 )}
+                <Button size="sm" variant="ghost" className="sm:ml-auto" disabled={isFetching} onClick={() => refetch()}>
+                    <RefreshCw aria-hidden />{isFetching ? 'Refreshing…' : 'Refresh directory'}
+                </Button>
             </div>
 
             {isPending && <StaffTableSkeleton />}
 
-            {/* A refusal is its own answer, not an outage. api-v2 still guards `/admin` on the
-                `admin` role literal alone — #106 is unmerged — so somebody holding `staff.view`
-                without that role lands here. */}
             {isError && (
-                <p className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-destructive">
                     {refused
                         ? 'This account may not read staff — the API refused the request.'
                         : 'The staff list could not be read.'}
+                    {!refused && <Button variant="ghost" size="sm" onClick={() => refetch()}>Retry</Button>}
                 </p>
             )}
 
-            {data && (
+            {data && !isError && (
                 <section className="space-y-3">
                     {shown.length === 0 ? (
                         <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
@@ -174,7 +183,7 @@ export default function StaffPage() {
                         </p>
                     ) : (
                         <>
-                            <StaffTable rows={rows} />
+                            <StaffTable rows={rows} onSelect={id => { setMemberId(id); setInviting(false); }} />
 
                             <footer className="flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
                                 <span>
@@ -207,6 +216,7 @@ export default function StaffPage() {
                     )}
                 </section>
             )}
+            </>}
         </div>
     );
 }

@@ -37,3 +37,38 @@ export interface StaffResponse {
 export type StaffScope = 'staff' | 'all' | (string & {});
 
 export type StaffStatus = 'any' | 'active' | 'banned';
+
+export const staffRoles = {
+    support_agent: 'Support Agent', support_manager: 'Support Manager', admin: 'Administrator',
+    finance_manager: 'Finance Manager', operations_manager: 'Operations Manager',
+} as const;
+export type StaffRole = keyof typeof staffRoles;
+export const accountRoles = { ...staffRoles, user: 'Customer' };
+export function roleName(role: string) {
+    return Object.hasOwn(accountRoles, role) ? accountRoles[role as keyof typeof accountRoles] : role;
+}
+
+/** API #113 introduces both department roles and the escalation grants in one migration.
+ * Older APIs have no role-catalog endpoint. They accept the original three staff roles. */
+export function availableStaffRoles(permissions: readonly string[] | undefined, members: StaffMember[] = []): StaffRole[] {
+    const roles: StaffRole[] = ['support_agent', 'support_manager', 'admin'];
+    if (permissions?.includes('support.conversations.escalate') || permissions?.includes('support.escalations.receive')
+        || members.some(m => m.role === 'finance_manager' || m.role === 'operations_manager')) {
+        roles.push('finance_manager', 'operations_manager');
+    }
+    return roles;
+}
+
+export interface StaffSession {
+    id: string;
+    created_at: string;
+    expires_at: string;
+    user_agent: string | null;
+}
+
+export interface Invitation {
+    id: string;
+    email: string;
+    role: string;
+    expiresAt: string;
+}

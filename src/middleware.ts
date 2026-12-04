@@ -15,7 +15,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 const SESSION_COOKIES = ['__Host-access_token', 'access_token'] as const;
 
 /** Reachable without a session. Everything else is behind it. */
-const PUBLIC_PATHS = ['/login'];
+const PUBLIC_PATHS = ['/login', '/accept-invitation'];
 
 export function middleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
