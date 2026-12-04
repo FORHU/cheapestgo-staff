@@ -4,6 +4,7 @@ import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
 import { useInbox } from '@/features/support/hooks/queries';
+import { Holder } from './Assignment';
 import type { InboxFilter, InboxRow } from '@/features/support/types';
 
 /**
@@ -80,6 +81,7 @@ function Row({ row }: { row: InboxRow }) {
                 <span>{row.messageCount} message{row.messageCount === 1 ? '' : 's'}</span>
                 {row.locale !== 'en' && <Badge variant="outline">{row.locale}</Badge>}
             </div>
+            <p className="truncate text-xs text-muted-foreground"><Holder conversation={row} /></p>
         </div>
     );
 }

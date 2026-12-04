@@ -17,6 +17,12 @@ describe('isPermission', () => {
 });
 
 describe('resolvePermissions', () => {
+    it('offers assignment only to Support Managers on a legacy session response', () => {
+        for (const role of ['super_admin', 'admin', 'support_agent', 'support_manager']) {
+            expect(holds(resolvePermissions(undefined, role), 'support.conversations.assign')).toBe(role === 'support_manager');
+        }
+    });
+
     it('uses the API list when one is sent, not the role fallback', () => {
         const result = resolvePermissions(['users.manage'], 'admin');
         expect(result).toEqual(['users.manage']);

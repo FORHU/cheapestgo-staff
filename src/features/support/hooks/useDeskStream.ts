@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { openDeskStream } from '@/features/support/api/desk.api';
@@ -37,18 +37,15 @@ export type StreamState = 'connecting' | 'live' | 'reconnecting';
 export function useDeskStream(): StreamState {
     const queryClient = useQueryClient();
     const [state, setState] = useState<StreamState>('connecting');
-    // The first `open` is the connection; every later one followed a drop we were not told about.
-    const opened = useRef(false);
 
     useEffect(() => {
         const source = openDeskStream();
 
-        const onOpen = () => {
-            if (opened.current) {
-                // Reconnected after a gap of unknown length. Nothing cached is trustworthy.
-                queryClient.invalidateQueries({ queryKey: deskKeys.all });
-            }
-            opened.current = true;
+        const onOpen = (event: Event) => {
+            // The API sends a named open frame once subscribed. The browser's earlier
+            // transport-open event can precede it, as can the initial inbox fetch.
+            if (!(event instanceof MessageEvent)) return;
+            queryClient.invalidateQueries({ queryKey: deskKeys.all });
             setState('live');
         };
 

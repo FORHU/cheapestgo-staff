@@ -79,7 +79,7 @@ export default function SupportPage() {
 
             <section className="min-h-0 overflow-hidden">
                 {open
-                    ? <Thread id={open} />
+                    ? <Thread key={open} id={open} />
                     : <div className="grid h-full place-items-center p-6">
                           <p className="text-sm text-muted-foreground">Pick a conversation.</p>
                       </div>}
