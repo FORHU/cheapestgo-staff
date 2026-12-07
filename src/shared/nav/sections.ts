@@ -36,8 +36,8 @@ export const NAV: SectionGroup[] = [
         label: 'Overview',
         sections: [
             { slug: '',          label: 'Dashboard', needs: 'dashboard.view', blurb: 'Where the day stands.', built: true },
-            { slug: 'analytics', label: 'Analytics', needs: 'reports.view',   blurb: 'Traffic and conversion across both brands.', built: false },
-            { slug: 'revenue',   label: 'Revenue',   needs: 'reports.view',   blurb: 'What was earned, by product and by brand.', built: false },
+            { slug: 'analytics', label: 'Analytics', needs: 'reports.view',   blurb: 'Booking, supplier, refund and support performance.', built: true },
+            { slug: 'revenue',   label: 'Revenue',   needs: 'reports.view',   blurb: 'What was earned, by product and by brand.', built: true },
         ],
     },
     {
