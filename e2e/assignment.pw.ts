@@ -113,6 +113,14 @@ test('a manager gives and reassigns a chat; an agent watches Mine and returns it
         await expect(row(agent)).toHaveCount(0);
         expect(rosterRequests).toContain('manager');
         expect(rosterRequests).not.toContain('agent');
+
+        // Change the assignment while disconnected. The new connection gets only its
+        // subscription acknowledgement, so the queue must recover without replay.
+        for (const stream of streams) stream.end();
+        holder = 'agent';
+        await expect(agent.getByRole('status')).toContainText('Reconnecting');
+        await expect(agent.getByRole('status')).toContainText('Live', { timeout: 15_000 });
+        await expect(row(agent)).toContainText('Assigned to Jo Chan');
     } finally {
         for (const stream of streams) stream.end();
         events.close();

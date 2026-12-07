@@ -27,6 +27,8 @@ Run `pnpm test` for unit tests. For the browser sign-in checks, run `pnpm build`
 `pnpm exec playwright install chromium`, and `pnpm test:e2e`. These Chromium tests exercise
 the console with fixture responses for the API.
 
+For issue #123, see the [staging rehearsal and storefront cutover](docs/staff-cutover.md).
+
 ## How it is put together
 
 **Next 15 App Router, shadcn (new-york), Tailwind 4, TanStack Query.** Tailwind 4 has no config

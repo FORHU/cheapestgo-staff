@@ -44,6 +44,7 @@ export function isPermission(value: unknown): value is Permission {
  */
 // A legacy /auth/me cannot advertise the department escalation endpoints.
 const adminPermissions = PERMISSIONS.filter(permission => permission !== 'support.conversations.assign'
+    && permission !== 'support.conversations.reply'
     && permission !== 'support.conversations.escalate' && permission !== 'support.escalations.receive'
     && permission !== 'payments.refund.request' && permission !== 'payments.refund.execute');
 const BY_ROLE: Record<string, readonly Permission[]> = {
