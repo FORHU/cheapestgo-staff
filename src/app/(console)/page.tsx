@@ -1,24 +1,108 @@
-import { NAV } from '@/shared/nav/sections';
+'use client';
 
-/** What exists, and what does not. Honest rather than impressive. */
+import Link from 'next/link';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+    ArrowRight, BadgePercent, Banknote, CalendarDays, Inbox, RefreshCw, UsersRound,
+    type LucideIcon,
+} from 'lucide-react';
+
+import { landingFor } from '@/shared/nav/sections';
+import { useSession } from '@/shared/auth/useSession';
+import { ApiError } from '@/shared/lib/http';
+import { Button } from '@/shared/components/ui/button';
+import { Skeleton } from '@/shared/components/ui/skeleton';
+import { useStats } from '@/features/dashboard/hooks/queries';
+import { count, money } from '@/features/dashboard/lib/format';
+import { RecentBookings } from '@/features/dashboard/components/RecentBookings';
+import { InboxList } from '@/features/support/components/InboxList';
+import { useInbox } from '@/features/support/hooks/queries';
+
+// Sign-in can land any staff member here. Mount each query only after its permission is known.
 export default function Dashboard() {
-    const all   = NAV.flatMap(g => g.sections);
-    const built = all.filter(s => s.built);
+    const router = useRouter();
+    const { can, loading } = useSession();
+    const landing = loading ? null : landingFor(can);
+    useEffect(() => {
+        if (landing && landing !== '/') router.replace(landing);
+    }, [landing, router]);
+    if (landing !== '/') return null;
 
     return (
-        <div className="space-y-6 p-8">
-            <header className="space-y-1">
-                <h1 className="text-xl font-semibold">Back office</h1>
-                <p className="text-sm text-muted-foreground">
-                    {built.length} of {all.length} sections built. The rest say so when you open them.
-                </p>
-            </header>
-
-            <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-                This is a scaffold. The navigation is the real information architecture; the
-                screens behind it are not written yet. Support is the exception — it reads live
-                conversations from api-v2.
+        <div className="console-page">
+            <h1 className="page-title">Operations overview</h1>
+            <Stats />
+            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+                {can('support.conversations.view') && <WaitingQueue />}
+                {can('bookings.view') && <section className="surface only:col-span-full">
+                    <PanelHeader title="Recent bookings" description="The latest hotel and flight reservations." icon={CalendarDays} href="/bookings" action="View bookings" />
+                    <RecentBookings />
+                </section>}
             </div>
         </div>
+    );
+}
+
+function WaitingQueue() {
+    const queue = useInbox('unassigned', true);
+    return <section className="surface only:col-span-full">
+        <PanelHeader title="Waiting queue" description="Unassigned conversations in priority order." icon={Inbox} href="/support" action="Open inbox" />
+        <InboxList queue={queue} filter="unassigned" limit={5} />
+    </section>;
+}
+
+function Stats() {
+    const { data, isPending, isFetching, isError, error, refetch } = useStats();
+    const refused = error instanceof ApiError && (error.status === 401 || error.status === 403);
+    const metrics = [
+        { label: 'Bookings', value: data && count(data.totalBookings), icon: CalendarDays },
+        { label: 'Revenue', value: data && money(data.totalRevenue, data.currency), unit: data?.currency, icon: Banknote },
+        { label: 'Registered accounts', value: data && count(data.activeUsers), icon: UsersRound },
+        { label: 'Hotel deals', value: data && count(data.hotelDeals), icon: BadgePercent },
+    ];
+
+    return (
+        <section aria-label="Platform totals" aria-busy={isFetching}>
+            <header className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="meta-label text-muted-foreground">Platform totals</h2>
+                <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => refetch()} disabled={isFetching}>
+                    <RefreshCw className={isFetching ? 'animate-spin' : ''} />{isFetching ? 'Updating' : 'Refresh totals'}
+                </Button>
+            </header>
+            {isError ? <p role="alert" className="surface px-5 py-5 text-sm text-destructive">
+                {refused ? 'This account may not read these figures.' : 'Platform totals could not be read.'}
+            </p> : <dl className="surface grid grid-cols-2 lg:grid-cols-4">
+                {metrics.map(({ label, value, unit, icon: Icon }) => (
+                    <div key={label} className="min-w-0 border-b px-4 py-5 odd:border-r nth-last-[-n+2]:border-b-0 sm:px-6 lg:border-r lg:border-b-0 lg:py-6 lg:last:border-r-0">
+                        <dt className="flex items-center gap-2 text-xs font-medium text-muted-foreground sm:text-sm">
+                            <Icon size={16} className="shrink-0 text-primary" aria-hidden />{label}
+                        </dt>
+                        <dd className="mt-3 flex flex-wrap items-baseline gap-2">
+                            {isPending ? <Skeleton className="h-8 w-20" /> : <>
+                                <span className="text-[1.65rem] leading-tight font-semibold tracking-[-0.055em] wrap-anywhere tabular-nums sm:text-3xl">{value}</span>
+                                {unit && <span className="text-xs font-medium text-muted-foreground">{unit}</span>}
+                            </>}
+                        </dd>
+                    </div>
+                ))}
+            </dl>}
+        </section>
+    );
+}
+
+function PanelHeader({ title, description, icon: Icon, href, action }: {
+    title: string; description: string; icon: LucideIcon; href: string; action: string;
+}) {
+    return (
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-5 sm:px-5">
+            <div className="flex items-center gap-3">
+                <span className="icon-tile"><Icon size={18} aria-hidden /></span>
+                <div><h2 className="section-title">{title}</h2><p className="mt-1 text-xs text-muted-foreground">{description}</p></div>
+            </div>
+            <Link href={href} className="inline-flex items-center gap-1.5 rounded-md py-1.5 text-xs font-semibold text-primary hover:underline">
+                {action}<ArrowRight size={14} aria-hidden />
+            </Link>
+        </header>
     );
 }

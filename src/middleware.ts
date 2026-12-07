@@ -15,10 +15,19 @@ import { NextResponse, type NextRequest } from 'next/server';
 const SESSION_COOKIES = ['__Host-access_token', 'access_token'] as const;
 
 /** Reachable without a session. Everything else is behind it. */
-const PUBLIC_PATHS = ['/login'];
+const PUBLIC_PATHS = ['/login', '/accept-invitation'];
 
 export function middleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
+
+    // The image receives its upstream at startup. next.config rewrites would freeze it at build time.
+    // Keep auth and MFA cookies on the console origin and forward API responses, including 401s.
+    if (pathname === '/api/v2' || pathname.startsWith('/api/v2/')) {
+        const target = new URL(process.env.API_ORIGIN ?? 'http://localhost:4000/api/v2');
+        target.pathname = target.pathname.replace(/\/$/, '') + pathname.slice('/api/v2'.length);
+        target.search = req.nextUrl.search;
+        return NextResponse.rewrite(target);
+    }
 
     if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
         return NextResponse.next();
@@ -34,7 +43,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-    // The API proxy is excluded deliberately: a 401 from api-v2 is a better answer to an
-    // expired session than a 307 to an HTML page that a fetch cannot read.
-    matcher: ['/((?!api/v2|_next/static|_next/image|favicon.ico).*)'],
+    matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };

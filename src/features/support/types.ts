@@ -59,22 +59,38 @@ export interface SupportMessageView {
 
 export type InboxFilter = 'unassigned' | 'mine' | 'assigned' | 'resolved';
 
-export interface InboxRow extends SupportConversationView {
+export interface DeskConversation extends SupportConversationView {
+    assignedAdminId: string | null;
+    assignedAdminName?: string | null;
+}
+
+export interface DeskStaff {
+    id: string;
+    name: string;
+}
+
+export interface InboxRow extends DeskConversation {
     /**
      * Ordered by the server, by proximity to travel. Never re-sorted here — a desk that
      * re-sorts is a second opinion about urgency, and the two will disagree.
      */
     urgency:         string;
-    assignedAdminId: string | null;
     customerEmail:   string | null;
     messageCount:    number;
 }
 
 export interface AgentConversation {
-    conversation: SupportConversationView & { assignedAdminId: string | null };
+    conversation: DeskConversation;
     messages:     SupportMessageView[];
     /** False when the chat belongs to someone else: the Agent may read it, not answer it. */
     canWrite:     boolean;
+}
+
+export interface InternalNote {
+    id: string;
+    authorName: string | null;
+    body: string;
+    createdAt: string;
 }
 
 /** What the stream says. Ids only, by design — see `useDeskStream`. */

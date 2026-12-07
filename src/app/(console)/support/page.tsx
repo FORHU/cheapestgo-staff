@@ -1,72 +1,89 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef } from 'react';
+import { ArrowLeft, CheckCheck, Inbox, RefreshCw, UserRound, UsersRound } from 'lucide-react';
 
-import { InboxList } from '@/features/support/components/InboxList';
+import { InboxList, inboxHref } from '@/features/support/components/InboxList';
 import { Thread } from '@/features/support/components/Thread';
+import { useInbox } from '@/features/support/hooks/queries';
 import { Button } from '@/shared/components/ui/button';
 import { useSession } from '@/shared/auth/useSession';
-import type { InboxFilter } from '@/features/support/types';
 
-/**
- * The desk, as everyone entitled to it sees it.
- *
- * One screen rather than a desk and an oversight copy: what an Admin reading a conversation
- * for reference needs to see is exactly what the Agent answering it sees, and two renderings
- * of one thread is how they come to disagree about what was said.
- *
- * What differs is whether a reply can be sent, and that is decided inside `Thread` by the
- * permission plus the API's own `canWrite` — not here, and not by hiding this page.
- */
-const FILTERS: { id: InboxFilter; label: string }[] = [
-    { id: 'unassigned', label: 'Waiting' },
-    { id: 'mine',       label: 'Mine' },
-    { id: 'assigned',   label: 'Being answered' },
-    { id: 'resolved',   label: 'Resolved' },
-];
+const filters = [
+    { id: 'unassigned', label: 'Waiting', icon: Inbox, description: 'Unassigned conversations, highest priority first.' },
+    { id: 'mine', label: 'Mine', icon: UserRound, description: 'Open conversations assigned to you.' },
+    { id: 'assigned', label: 'Assigned', icon: UsersRound, description: 'Open conversations assigned to the support team.' },
+    { id: 'resolved', label: 'Resolved', icon: CheckCheck, description: 'Resolved conversations, most recent activity first.' },
+] as const;
 
 export default function SupportPage() {
-    const { can } = useSession();
-    const [filter, setFilter] = useState<InboxFilter>('unassigned');
-    const [open, setOpen] = useState<string | null>(null);
+    const { can, loading } = useSession();
+    if (loading) return null;
+    if (!can('support.conversations.view')) return <div className="console-page">
+        <h1 className="page-title">Support inbox</h1>
+        <p className="text-sm text-muted-foreground">This account may not read support conversations.</p>
+    </div>;
+    return <Suspense fallback={null}><Desk mayReply={can('support.conversations.reply')} /></Suspense>;
+}
 
-    // "Mine" is a question about your own queue. Somebody who cannot reply has no queue, so
-    // offering it would be a filter that is always empty for them.
-    const filters = can('support.conversations.reply')
-        ? FILTERS
-        : FILTERS.filter(f => f.id !== 'mine');
+function Desk({ mayReply }: { mayReply: boolean }) {
+    const params = useSearchParams();
+    const available = filters.filter(f => mayReply || f.id !== 'mine');
+    const current = available.find(f => f.id === params.get('filter')) ?? filters[0];
+    const id = params.get('conversation');
+    // The detail endpoint accepts a conversation UUID. A mistyped deep link stays in the desk.
+    const validId = id && /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id);
+    const queue = useInbox(current.id, true);
+    const backLink = useRef<HTMLAnchorElement>(null);
+    const previousId = useRef<string | null>(null);
+    useEffect(() => {
+        // On phones the other pane is removed from the tab order when the selection changes.
+        if (window.matchMedia('(max-width: 47.999rem)').matches) {
+            if (id) backLink.current?.focus({ preventScroll: true });
+            else if (previousId.current) document.getElementById(`queue-${previousId.current}`)?.focus();
+        }
+        previousId.current = id;
+    }, [id]);
 
     return (
-        <div className="grid h-full grid-cols-[22rem_1fr] overflow-hidden">
-            <section className="flex min-h-0 flex-col border-r">
-                <header className="space-y-3 border-b px-4 py-3">
-                    <h1 className="text-sm font-semibold">Inbox</h1>
-                    <nav className="flex flex-wrap gap-1">
-                        {filters.map(f => (
-                            <Button
-                                key={f.id}
-                                size="sm"
-                                variant={filter === f.id ? 'secondary' : 'ghost'}
-                                onClick={() => setFilter(f.id)}
-                                aria-pressed={filter === f.id}
-                            >
-                                {f.label}
-                            </Button>
+        <div className="mx-auto flex h-full max-w-[96rem] flex-col px-3 py-4 sm:px-7 sm:py-6 lg:px-9 lg:py-8">
+            <header className={`mb-5 flex-wrap items-center justify-between gap-3 ${id ? 'hidden md:flex' : 'flex'}`}>
+                <h1 className="page-title">Support inbox</h1>
+                <Button size="sm" variant="outline" onClick={() => queue.refetch()} disabled={queue.isFetching}>
+                    <RefreshCw className={queue.isFetching ? 'animate-spin' : ''} />Refresh queue
+                </Button>
+            </header>
+            <div className={`surface flex min-h-0 flex-1 flex-col ${id ? 'md:grid md:grid-cols-[minmax(16rem,32%)_minmax(0,1fr)]' : ''}`}>
+                <section aria-label="Conversation queue" className={`min-h-0 min-w-0 flex-1 flex-col ${id ? 'hidden md:flex md:border-r' : 'flex'}`}>
+                    <nav aria-label="Inbox queues" className="flex shrink-0 flex-wrap gap-1 border-b p-2">
+                        {available.map(({ id: filter, label, icon: Icon }) => (
+                            <Link key={filter} href={inboxHref(filter, validId ? id : undefined)} scroll={false} aria-current={filter === current.id ? 'page' : undefined}
+                                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold ${filter === current.id ? 'bg-secondary text-secondary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>
+                                <Icon size={14} aria-hidden />{label}
+                            </Link>
                         ))}
                     </nav>
-                </header>
-                <div className="min-h-0 flex-1 overflow-y-auto">
-                    <InboxList filter={filter} selectedId={open} onOpen={setOpen} />
-                </div>
-            </section>
-
-            <section className="min-h-0 overflow-hidden">
-                {open
-                    ? <Thread id={open} />
-                    : <div className="grid h-full place-items-center p-6">
-                          <p className="text-sm text-muted-foreground">Pick a conversation.</p>
-                      </div>}
-            </section>
+                    <header className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-4 sm:px-5">
+                        <div>
+                            <h2 className="section-title">{current.id === 'mine' ? 'My' : current.label} conversations</h2>
+                            <p className="mt-1 text-xs text-muted-foreground">{current.description}</p>
+                        </div>
+                        {queue.isSuccess && <span title="Conversations returned by the queue" className="rounded-md bg-muted px-2 py-1 font-mono text-xs">{queue.data.length}{queue.data.length === 100 && ' shown'}</span>}
+                    </header>
+                    <div className="min-h-0 flex-1 overflow-y-auto">
+                        <InboxList queue={queue} filter={current.id} selectedId={id} expanded={!id} />
+                    </div>
+                </section>
+                {id && <section aria-label="Selected conversation" className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <Link ref={backLink} href={inboxHref(current.id)} scroll={false} className="flex w-fit shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium text-primary hover:underline">
+                        <ArrowLeft size={14} />Back to queue
+                    </Link>
+                    {validId ? <Thread key={id} id={id} customer={queue.data?.find(row => row.id === id)?.customerEmail} />
+                        : <p role="alert" className="p-4 text-sm">This conversation link is invalid. Choose a conversation from the queue.</p>}
+                </section>}
+            </div>
         </div>
     );
 }

@@ -1,15 +1,13 @@
 import { http } from '@/shared/lib/http';
 import { env } from '@/shared/lib/env';
 import type {
-    AgentConversation, InboxFilter, InboxRow, SupportAttachmentView, SupportMessageView,
+    AgentConversation, DeskStaff, InboxFilter, InboxRow, InternalNote, SupportAttachmentView, SupportMessageView,
 } from '@/features/support/types';
 
 /**
  * The Agent's side of the desk.
  *
- * Reading is open to every Agent, writing is limited to whoever holds the chat, and assigning
- * is an admin's alone. The API decides all three per action — nothing here is a permission
- * check, only a request.
+ * The API checks the assignment grant for both the roster and the handoff.
  */
 
 /** api-v2 names the field `sender`; the rest of the app reads `senderType`. Renamed once, here. */
@@ -28,15 +26,24 @@ const toView = (m: ApiMessage): SupportMessageView => ({
     attachments: m.attachments ?? [],
 });
 
-export async function fetchInbox(filter: InboxFilter): Promise<InboxRow[]> {
-    const res = await http.get<{ data: InboxRow[] }>(`/admin/support/conversations?filter=${filter}`);
+export async function fetchInbox(filter: InboxFilter, signal?: AbortSignal): Promise<InboxRow[]> {
+    const res = await http.get<{ data: InboxRow[] }>(`/admin/support/conversations?filter=${filter}`, signal);
     return res.data;
 }
 
-export async function fetchConversation(id: string): Promise<AgentConversation> {
+export async function fetchConversation(id: string, signal?: AbortSignal): Promise<AgentConversation> {
     const res = await http.get<{ data: { conversation: AgentConversation['conversation']; messages: ApiMessage[]; canWrite: boolean } }>(
-        `/admin/support/conversations/${id}`);
+        `/admin/support/conversations/${id}`, signal);
     return { ...res.data, messages: res.data.messages.map(toView) };
+}
+
+export async function fetchInternalNotes(id: string, signal: AbortSignal): Promise<InternalNote[]> {
+    const res = await http.get<{ data: { notes: InternalNote[] } }>(`/admin/support/conversations/${id}/notes`, signal);
+    return res.data.notes;
+}
+
+export function addInternalNote(id: string, body: string) {
+    return http.post(`/admin/support/conversations/${id}/notes`, { body });
 }
 
 export async function reply(id: string, body: string, attachmentIds: string[] = []): Promise<SupportMessageView> {
@@ -45,6 +52,40 @@ export async function reply(id: string, body: string, attachmentIds: string[] = 
         attachmentIds.length > 0 ? { body, attachmentIds } : { body },
     );
     return toView(res.data);
+}
+
+/** XHR exposes upload progress while the browser streams the multipart body. */
+export function uploadAgentAttachment(
+    conversationId: string, file: File, signal: AbortSignal, onProgress: (percent: number) => void,
+): Promise<string> {
+    return new Promise((resolve, reject) => {
+        signal.throwIfAborted();
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `${env.NEXT_PUBLIC_API_URL}/admin/support/conversations/${conversationId}/attachments`);
+        xhr.withCredentials = true;
+        xhr.responseType = 'json';
+        xhr.upload.onprogress = event => {
+            if (event.lengthComputable) onProgress(Math.round(100 * event.loaded / event.total));
+        };
+        xhr.onload = () => {
+            const id = xhr.response?.data?.id;
+            if (xhr.status >= 200 && xhr.status < 300 && typeof id === 'string' && id.length > 0) resolve(id);
+            else reject(new Error(xhr.response?.message || 'Upload failed. Try again.'));
+        };
+        xhr.onerror = () => reject(new Error('Connection interrupted. Try again.'));
+        xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'));
+        const abort = () => xhr.abort();
+        signal.addEventListener('abort', abort, { once: true });
+        xhr.onloadend = () => signal.removeEventListener('abort', abort);
+        const data = new FormData();
+        data.append('file', file);
+        xhr.send(data);
+    });
+}
+
+export async function fetchDeskStaff(signal?: AbortSignal): Promise<DeskStaff[]> {
+    const res = await http.get<{ data: { agents: DeskStaff[] } }>('/admin/support/agents', signal);
+    return res.data.agents;
 }
 
 /** A chat is given to someone, never taken. */

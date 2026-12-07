@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 
 import { openDeskStream } from '@/features/support/api/desk.api';
 import { deskKeys } from '@/features/support/hooks/keys';
@@ -37,18 +37,22 @@ export type StreamState = 'connecting' | 'live' | 'reconnecting';
 export function useDeskStream(): StreamState {
     const queryClient = useQueryClient();
     const [state, setState] = useState<StreamState>('connecting');
-    // The first `open` is the connection; every later one followed a drop we were not told about.
-    const opened = useRef(false);
 
     useEffect(() => {
         const source = openDeskStream();
 
-        const onOpen = () => {
-            if (opened.current) {
-                // Reconnected after a gap of unknown length. Nothing cached is trustworthy.
-                queryClient.invalidateQueries({ queryKey: deskKeys.all });
-            }
-            opened.current = true;
+        async function refresh(queryKey: QueryKey) {
+            // Invalidation alone reuses a pending first read. Discard that snapshot if an
+            // event arrived after it started, then fetch the current state for active views.
+            await queryClient.cancelQueries({ queryKey, fetchStatus: 'fetching' });
+            await queryClient.invalidateQueries({ queryKey });
+        }
+
+        const onOpen = (event: Event) => {
+            // The API sends a named open frame once subscribed. The browser's earlier
+            // transport-open event can precede it, as can the initial inbox fetch.
+            if (!(event instanceof MessageEvent)) return;
+            void refresh(deskKeys.all);
             setState('live');
         };
 
@@ -58,17 +62,17 @@ export function useDeskStream(): StreamState {
                 event = JSON.parse(e.data) as SupportEvent;
             } catch {
                 // Malformed frame. Refetching is always safe; guessing is not.
-                queryClient.invalidateQueries({ queryKey: deskKeys.all });
+                void refresh(deskKeys.all);
                 return;
             }
 
             // The thread, if this Agent happens to be reading it.
             if (event.conversationId) {
-                queryClient.invalidateQueries({ queryKey: deskKeys.conversation(event.conversationId) });
+                void refresh(deskKeys.conversation(event.conversationId));
             }
             // And the queue, because what changed may be which list the row belongs in —
             // a resolve and an assignment both arrive with `messageId: null`.
-            queryClient.invalidateQueries({ queryKey: deskKeys.inbox() });
+            void refresh(deskKeys.inbox());
         };
 
         // The browser fires this for a dropped connection *and* while it retries. It is not a

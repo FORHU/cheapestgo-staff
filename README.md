@@ -19,6 +19,14 @@ pnpm dev                     # http://localhost:3100
 You need api-v2 running. The console is an empty shell without it, and the sidebar will be
 empty until `/auth/me` answers with a staff role.
 
+Staff sign-in requires an authenticator after password or Google sign-in. During first-time
+setup, enter the code sent to the staff mailbox, scan the QR code or enter the setup key in
+an authenticator app, then confirm with its current code.
+
+Run `pnpm test` for unit tests. For the browser sign-in checks, run `pnpm build`,
+`pnpm exec playwright install chromium`, and `pnpm test:e2e`. These Chromium tests exercise
+the console with fixture responses for the API.
+
 ## How it is put together
 
 **Next 15 App Router, shadcn (new-york), Tailwind 4, TanStack Query.** Tailwind 4 has no config
@@ -26,7 +34,7 @@ file — the theme is in `src/app/globals.css`, which is why `components.json` l
 `tailwind.config` empty. `pnpm dlx shadcn@latest add <component>` lands things in
 `src/shared/components/ui`.
 
-**The API is same-origin.** `next.config.ts` rewrites `/api/v2/*` to `API_ORIGIN`. The session
+**The API is same-origin.** Middleware rewrites `/api/v2/*` to the runtime `API_ORIGIN`. The session
 cookie is `sameSite: 'strict'`, so a call to another origin would not carry it and every read
 would be anonymous.
 
@@ -61,8 +69,6 @@ unwritten screen are different answers.
 
 ## What is deliberately not here
 
-- **Sign-in.** A shell at `/login`. It ends with api-v2 setting `__Host-access_token` on this
-  origin.
-- **Attachments, assignment, internal notes, resolve.** The API client has them; no screens yet.
+- **Attachments and internal notes.** These still need desk screens.
 - **Anything AI.** `SenderType` has room for a turn nobody typed and `Thread` renders one
   distinctly. Nothing produces one.

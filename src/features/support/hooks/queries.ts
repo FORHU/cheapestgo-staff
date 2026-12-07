@@ -9,25 +9,50 @@ import type { InboxFilter } from '@/features/support/types';
 /**
  * Reads.
  *
- * No `refetchInterval` anywhere: the stream is what makes these current, and a poll beside it
- * would hide a dead stream rather than surface it. If the desk stops updating, that is a
- * stream problem and it should look like one.
+ * The stream keeps the inbox and customer transcript current.
  */
-export function useInbox(filter: InboxFilter) {
+export function useInbox(filter: InboxFilter, enabled: boolean) {
     return useQuery({
         queryKey: deskKeys.inboxFilter(filter),
-        queryFn:  () => api.fetchInbox(filter),
+        queryFn:  ({ signal }) => api.fetchInbox(filter, signal),
         // Long, because invalidation is pushed rather than guessed at.
         staleTime: 5 * 60_000,
+        enabled,
     });
 }
 
 export function useConversation(id: string | null) {
     return useQuery({
         queryKey: deskKeys.conversation(id ?? ''),
-        queryFn:  () => api.fetchConversation(id!),
+        queryFn:  ({ signal }) => api.fetchConversation(id!, signal),
         enabled:  id !== null,
         staleTime: 5 * 60_000,
+    });
+}
+
+// The API deliberately emits no event for a note. Keep the selected thread's count and
+// notes current while the desk is visible, and catch up when the reader returns.
+export function useInternalNotes(id: string, enabled: boolean) {
+    return useQuery({
+        queryKey: deskKeys.notes(id),
+        queryFn: ({ signal }) => api.fetchInternalNotes(id, signal),
+        enabled,
+        staleTime: 0,
+        refetchOnWindowFocus: true,
+        refetchInterval: 10_000,
+    });
+}
+
+export function useAddInternalNote(id: string) {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: (body: string) => api.addInternalNote(id, body),
+        onSuccess: async () => {
+            const queryKey = deskKeys.notes(id);
+            // A first read can still be in flight when the write succeeds.
+            await client.cancelQueries({ queryKey });
+            await client.invalidateQueries({ queryKey });
+        },
     });
 }
 
@@ -56,6 +81,10 @@ export function useReturnToQueue() {
 
 export function useAssign() {
     return useMutation({ mutationFn: (v: { id: string; toAdminId: string }) => api.assign(v.id, v.toAdminId) });
+}
+
+export function useDeskStaff() {
+    return useQuery({ queryKey: deskKeys.staff, queryFn: ({ signal }) => api.fetchDeskStaff(signal) });
 }
 
 /**
