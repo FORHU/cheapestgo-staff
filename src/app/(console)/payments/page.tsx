@@ -7,6 +7,7 @@ import { ApiError } from '@/shared/lib/http';
 import { Button } from '@/shared/components/ui/button';
 import { usePayments } from '@/features/payments/hooks/queries';
 import { PaymentsTable, PaymentsTableSkeleton } from '@/features/payments/components/PaymentsTable';
+import { StripeActivity } from '@/features/payments/components/StripeActivity';
 import { PaymentDetail } from '@/features/payments/components/PaymentDetail';
 import type { PaymentProduct } from '@/features/payments/types';
 
@@ -24,6 +25,7 @@ const PRODUCTS: { id: PaymentProduct | ''; label: string }[] = [
     { id: '', label: 'All products' },
     { id: 'hotel', label: 'Hotel' },
     { id: 'flight', label: 'Flight' },
+    { id: 'golf', label: 'Golf' },
     { id: 'unknown', label: 'Unknown' },
 ];
 
@@ -33,6 +35,7 @@ const FIELD =
 export default function PaymentsPage() {
     const { can, loading: sessionLoading } = useSession();
 
+    const [view, setView] = useState<'stripe' | 'records'>('stripe');
     const [draft, setDraft] = useState('');
     const [search, setSearch] = useState('');
     const [product, setProduct] = useState<PaymentProduct | ''>('');
@@ -43,7 +46,7 @@ export default function PaymentsPage() {
     const [openId, setOpenId] = useState<string | null>(null);
 
     const filters = { search, product, currency, from, to, page };
-    const { data, isPending, isFetching, isError, error } = usePayments(filters, can('payments.view'));
+    const { data, isPending, isFetching, isError, error } = usePayments(filters, view === 'records' && can('payments.view'));
 
     // Nothing is drawn until it is known what may be drawn — the same rule as the sidebar.
     if (sessionLoading) return null;
@@ -74,10 +77,15 @@ export default function PaymentsPage() {
             <header className="space-y-1">
                 <h1 className="page-title">Payments</h1>
                 <p className="text-sm text-muted-foreground">
-                    Charges as Stripe reports them. One row is one payment, not one booking.
+                    Trace a Stripe payment to its booking and review the records behind it.
                 </p>
             </header>
 
+            <div className="flex gap-2" aria-label="Payment views">
+                <Button variant={view === 'stripe' ? 'default' : 'outline'} onClick={() => { setView('stripe'); setOpenId(null); }}>Stripe activity</Button>
+                <Button variant={view === 'records' ? 'default' : 'outline'} onClick={() => { setView('records'); setOpenId(null); }}>Booking payment records</Button>
+            </div>
+            {view === 'stripe' ? <StripeActivity onSelect={setOpenId} canReadBookings={can('bookings.view')} /> : <>
             <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
                 <div className="flex flex-col gap-1">
                     <label htmlFor="search" className="text-xs text-muted-foreground">Search</label>
@@ -144,10 +152,6 @@ export default function PaymentsPage() {
             </form>
 
             {isPending && <PaymentsTableSkeleton />}
-
-            {/* A refusal is its own answer, not an outage. api-v2 still guards `/admin` on the
-                `admin` role literal alone — #106 is unmerged — so somebody holding
-                `payments.view` without that role lands here. */}
             {isError && (
                 <p className="text-sm text-destructive">
                     {refused
@@ -193,7 +197,8 @@ export default function PaymentsPage() {
                 </section>
             )}
 
-            {openId && <PaymentDetail id={openId} onClose={() => setOpenId(null)} />}
+            </>}
+            {openId && <PaymentDetail key={openId} id={openId} onClose={() => setOpenId(null)} />}
         </div>
     );
 }

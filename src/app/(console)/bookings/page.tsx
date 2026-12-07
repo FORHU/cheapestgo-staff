@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 
 import { useSession } from '@/shared/auth/useSession';
 import { ApiError } from '@/shared/lib/http';
@@ -8,25 +9,20 @@ import { Button } from '@/shared/components/ui/button';
 import { useBookings } from '@/features/bookings/hooks/queries';
 import { BookingsTable, BookingsTableSkeleton } from '@/features/bookings/components/BookingsTable';
 
-/** Each table — hotel, flight — is capped at 500 rows by the API, independently of the other. */
-const API_ROW_LIMIT = 500;
-
-/**
- * Every reservation, hotels and flights in one list (#116).
- *
- * One list rather than a tab each: an agent taking a call has a reference and a name, not a
- * product category, and api-v2 merges both tables for exactly that reason.
- *
- * Search is the only filter the endpoint accepts. There is deliberately no status or type
- * filter here: `/admin/bookings` has no parameter for either, so anything offered would filter
- * the twenty rows on screen and silently ignore the rest — a control that looks like it works
- * and does not.
- */
 export default function BookingsPage() {
+    return <Suspense><BookingsSearch /></Suspense>;
+}
+
+function BookingsSearch() {
+    const q = useSearchParams().get('q') ?? '';
+    return <BookingResults key={q} initialQuery={q} />;
+}
+
+function BookingResults({ initialQuery }: { initialQuery: string }) {
     const { can, loading: sessionLoading } = useSession();
 
-    const [draft, setDraft] = useState('');   // what is being typed
-    const [query, setQuery] = useState('');   // what has been submitted
+    const [draft, setDraft] = useState(initialQuery);   // what is being typed
+    const [query, setQuery] = useState(initialQuery);   // what has been submitted
     const [page, setPage] = useState(1);
 
     const { data, isPending, isFetching, isError, error } = useBookings(page, query, can('bookings.view'));
@@ -60,7 +56,7 @@ export default function BookingsPage() {
                 <div className="space-y-1">
                     <h1 className="page-title">Bookings</h1>
                     <p className="text-sm text-muted-foreground">
-                        Every reservation, across hotels and flights.
+                        Hotel, flight and golf reservations and failed booking attempts.
                     </p>
                 </div>
 
@@ -71,7 +67,7 @@ export default function BookingsPage() {
                         type="search"
                         value={draft}
                         onChange={e => setDraft(e.target.value)}
-                        placeholder="Reference, PNR, property, email or ID"
+                        placeholder="Booking or supplier reference, property, email or ID"
                         className="h-9 min-w-32 flex-1 rounded-md sm:w-72 border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     />
                     <Button type="submit" size="sm" variant="secondary">Search</Button>
@@ -89,11 +85,6 @@ export default function BookingsPage() {
             </header>
 
             {isPending && <BookingsTableSkeleton />}
-
-            {/* A refusal is its own answer, not an outage. api-v2 still guards `/admin` on the
-                `admin` role literal alone — #106 is unmerged — so somebody holding
-                `bookings.view` without that role lands here, and "could not be read" would
-                send them hunting a fault that is really a policy. */}
             {isError && (
                 <p className="text-sm text-destructive">
                     {refused
@@ -110,7 +101,7 @@ export default function BookingsPage() {
                         </p>
                     ) : (
                         <>
-                            <BookingsTable rows={data.bookings} />
+                            <BookingsTable key={`${query}-${page}`} rows={data.bookings} />
 
                             <footer className="flex items-center justify-between gap-4 text-sm text-muted-foreground">
                                 <span>
@@ -137,19 +128,6 @@ export default function BookingsPage() {
                                     </Button>
                                 </span>
                             </footer>
-
-                            {/* Hedged, not asserted: hotel and flight bookings are each capped at
-                                500 rows by the API, independently — so this total can be short,
-                                but unlike Customers/Staff (one table, one cap) there is no way to
-                                tell from here whether either side actually hit it. */}
-                            {data.total >= API_ROW_LIMIT && (
-                                <p className="text-xs text-muted-foreground">
-                                    Hotel and flight bookings are each capped at {API_ROW_LIMIT} per
-                                    request by the API — if either side has more than that, older
-                                    bookings beyond the cap aren&rsquo;t shown, and the total above
-                                    may be incomplete.
-                                </p>
-                            )}
                         </>
                     )}
                 </section>

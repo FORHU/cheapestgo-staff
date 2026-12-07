@@ -7,7 +7,7 @@
  * in `lib/admin/normaliseBooking.ts`, which is tested there precisely so the contract a client
  * declares is one the server meets. These names are that contract.
  */
-export type BookingType = 'hotel' | 'flight';
+export type BookingType = 'hotel' | 'flight' | 'golf';
 
 export interface AdminBooking {
     id:       string;
@@ -17,11 +17,15 @@ export interface AdminBooking {
     /** Free text from the database, `'unknown'` when the column is null. Not an enum. */
     status:   string;
     totalAmount: number;
+    amountKnown?: boolean;
     currency: string;
     /** Typed as `string | Date` server-side; it is always a string by the time JSON lands. */
     createdAt: string;
     /** `booking_id` for a hotel, `pnr` for a flight. Absent on a row that has neither. */
     reference?: string;
+    source?: 'bookings' | 'hotel_bookings' | 'flight_bookings' | 'booking_sessions' | 'golf_bookings';
+    supplierReference?: string | null;
+    ticketingStatus?: string | null;
     /** Names the trip — "Hilton · 9 Sep – 11 Sep", or "PR 101 · MNL→NRT · 9 Sep · ABC123". */
     summary?: string;
     /** The booker's name — the hotel holder, or the flight's first-submitted passenger. Absent when the row has none to give. */

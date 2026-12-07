@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { BookingHistory } from './BookingHistory';
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { StatusBadge } from '@/features/bookings/components/StatusBadge';
@@ -20,10 +22,11 @@ function booked(value: string) {
         : parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-const COLUMNS = ['Reference', 'Trip', 'Type', 'Status', 'Amount', 'Customer', 'Booked'];
+const COLUMNS = ['Reference', 'Supplier reference', 'Trip', 'Type', 'Status', 'Ticketing', 'Amount', 'Customer', 'Booked'];
 
 export function BookingsTable({ rows }: { rows: AdminBooking[] }) {
-    return (
+    const [selected, setSelected] = useState<AdminBooking | null>(null);
+    return (<>
         <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">
                 <thead className="border-b bg-muted/40">
@@ -45,8 +48,9 @@ export function BookingsTable({ rows }: { rows: AdminBooking[] }) {
                             {/* The reference is what a caller reads out. Falls back to the row id
                                 so the cell is never blank — a blank reads as a loading fault. */}
                             <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
-                                {b.reference ?? b.id.slice(0, 8)}
+                                {b.source ? <button className="underline" onClick={() => setSelected(b)}>{b.reference || b.id}</button> : b.reference || b.id}
                             </td>
+                            <td className="px-3 py-2 font-mono text-xs">{b.supplierReference || '—'}</td>
                             <td className="max-w-[22rem] truncate px-3 py-2" title={b.summary ?? ''}>
                                 {b.summary ?? '—'}
                             </td>
@@ -54,8 +58,9 @@ export function BookingsTable({ rows }: { rows: AdminBooking[] }) {
                                 <Badge variant="outline" className="font-normal capitalize">{b.type}</Badge>
                             </td>
                             <td className="px-3 py-2"><StatusBadge status={b.status} /></td>
+                            <td className="px-3 py-2">{b.ticketingStatus ?? '—'}</td>
                             <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
-                                {money(b.totalAmount, b.currency)}
+                                {b.amountKnown === false ? 'Not recorded' : money(b.totalAmount, b.currency)}
                             </td>
                             {/* A name reads better than an id for matching a caller; falls back to
                                 the id's first 8 characters, then to an em dash, when the row has
@@ -71,6 +76,8 @@ export function BookingsTable({ rows }: { rows: AdminBooking[] }) {
                 </tbody>
             </table>
         </div>
+        {selected && <BookingHistory booking={selected} onClose={() => setSelected(null)} />}
+        </>
     );
 }
 
