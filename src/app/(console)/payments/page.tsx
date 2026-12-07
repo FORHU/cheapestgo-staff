@@ -14,9 +14,8 @@ import type { PaymentProduct } from '@/features/payments/types';
 /**
  * Charges as the money actually happened (#116).
  *
- * Read-only by design, and not an oversight: refunding lives at `POST /admin/stripe`, so there
- * is exactly one route in api-v2 that moves money and this screen is not it. Nothing here
- * asserts that a service was delivered either — see ADR-0003.
+ * Staff manage refund requests in the Refunds queue. Nothing on this evidence screen
+ * asserts that a service was delivered — see ADR-0003.
  *
  * One row is one Stripe PaymentIntent, not one booking, because a payment is the only id every
  * source agrees on.

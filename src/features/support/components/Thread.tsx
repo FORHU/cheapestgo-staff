@@ -14,6 +14,7 @@ import { attachmentHref } from '@/features/support/api/desk.api';
 import { Assignment, Holder } from './Assignment';
 import { InternalNotes } from './InternalNotes';
 import { ThreadEscalations } from './Escalations';
+import { RefundRequest } from '@/features/refunds/RefundRequest';
 import { useSession } from '@/shared/auth/useSession';
 
 export function Thread({ id, customer }: { id: string; customer?: string | null }) {
@@ -113,6 +114,10 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
                     {actionErrorMessage(actionError)}
                 </p>
             )}
+
+            {mayAct && can('payments.refund.request') && <div className="max-h-80 overflow-auto px-3 py-2">
+                <RefundRequest key={id} conversationId={id} />
+            </div>}
 
             {(mayReply || mayEscalate) && <div role="group" aria-label="Conversation view" className="flex shrink-0 flex-wrap gap-1 border-b px-3 py-1.5 sm:px-4">
                 <Button variant={messagesOpen ? 'secondary' : 'ghost'} size="sm" aria-pressed={messagesOpen} onClick={() => setView('messages')}>
