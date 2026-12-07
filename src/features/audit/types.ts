@@ -1,11 +1,3 @@
-/**
- * One row of `GET /admin/audit` — what an admin did, and when.
- *
- * `details` is **not** part of this type. The column exists and is written to, but the endpoint
- * does not select it: it is free-form JSON that call sites fill with whatever they had to hand,
- * and one of them records an entire refund result. Omitting it from the type is the second lock
- * on that, after the endpoint's own `select`.
- */
 export interface AuditEntry {
     id: string;
     action: string;
@@ -17,26 +9,29 @@ export interface AuditEntry {
     adminEmail: string | null;
     /** What the action was about: a booking reference, a payment intent, a course id. */
     targetId: string | null;
+    actorRole: string | null;
+    reason: string | null;
+    previousValue: unknown;
+    newValue: unknown;
+    details: unknown;
+    correlationId: string | null;
     createdAt: string;
 }
 
 export interface AuditPage {
     success?: boolean;
-    data: AuditEntry[];
+    items: AuditEntry[];
     total: number;
     page: number;
-    pageSize: number;
-    totalPages: number;
 }
 
 /** Only what the endpoint accepts. Everything here is applied server-side. */
 export interface AuditFilters {
-    q: string;
+    staff: string;
     action: string;
-    adminId: string;
-    targetId: string;
-    page: number;
-    pageSize: number;
+    resource: string;
+    from: string;
+    to: string;
 }
 
 /**
@@ -47,6 +42,14 @@ export interface AuditFilters {
  * actions, so a `<select>` built from this would silently hide new ones.
  */
 export const KNOWN_ACTIONS = [
+    'permission_refused',
+    'refund_requested',
+    'refund_approved',
+    'refund_execution_started',
+    'refund_pending',
+    'refund_complete',
+    'refund_failed',
+    'refund_confirmation_unknown',
     'flight_cancel',
     'golf_booking_cancel',
     'golf_booking_confirm',
@@ -68,6 +71,3 @@ export const KNOWN_ACTIONS = [
     'run_cron',
     'update_settings',
 ] as const;
-
-/** `admin_id` is a uuid column; the endpoint answers an empty page for anything else. */
-export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
