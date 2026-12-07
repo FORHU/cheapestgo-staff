@@ -7,10 +7,10 @@ const conversation = {
     customerEmail: 'traveller@example.test', urgency: 'critical', assignedAdminId: null, messageCount: 1,
 };
 
-async function staffSession(page: Page, url: string, permissions: string[]) {
+async function staffSession(page: Page, url: string, role: 'admin' | 'support_agent', permissions: string[]) {
     await page.context().addCookies([{ name: 'access_token', value: 'fixture', url, httpOnly: true }]);
     await page.route('**/api/v2/auth/me', route => route.fulfill({ json: {
-        user: { fullName: 'Alex Morgan', email: 'alex@example.test', role: 'staff', permissions },
+        user: { fullName: 'Alex Morgan', email: 'alex@example.test', role, permissions },
     } }));
 }
 
@@ -19,7 +19,7 @@ test('overview opens the selected waiting conversation for a read-only staff mem
     page.on('request', req => {
         if (req.url().endsWith(`/${id}/notes`)) noteRequests.push(req.url());
     });
-    await staffSession(page, baseURL!, ['dashboard.view', 'support.conversations.view', 'bookings.view']);
+    await staffSession(page, baseURL!, 'admin', ['dashboard.view', 'support.conversations.view', 'bookings.view']);
     await page.route('**/api/v2/admin/stats', route => route.fulfill({ json: {
         totalBookings: 120, totalRevenue: 15000, currency: 'USD', activeUsers: 300, hotelDeals: 4,
     } }));
@@ -49,7 +49,7 @@ test('overview opens the selected waiting conversation for a read-only staff mem
 test('a narrow desk keeps the queue, thread and navigation reachable', async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 375, height: 750 });
     await page.emulateMedia({ colorScheme: 'dark' });
-    await staffSession(page, baseURL!, ['support.conversations.view', 'support.conversations.reply']);
+    await staffSession(page, baseURL!, 'support_agent', ['support.conversations.view', 'support.conversations.reply']);
     const adminRequests: string[] = [];
     page.on('request', req => {
         if (req.url().includes('/api/v2/admin/')) adminRequests.push(req.url());
@@ -84,6 +84,15 @@ test('a narrow desk keeps the queue, thread and navigation reachable', async ({ 
     await expect(drawer.getByRole('link', { name: 'Payments' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(drawer).toHaveCount(0);
-    expect(adminRequests.every(url => url.includes('/admin/support/'))).toBe(true);
     expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.goto('/payments');
+    await expect(page.getByText('This account may not read payments.')).toBeVisible();
+    expect(adminRequests.every(url => url.includes('/admin/support/'))).toBe(true);
+});
+
+test('a signed-out desk bookmark keeps its destination through the sign-in redirect', async ({ page }) => {
+    await page.goto(`/admin/desk?conversation=${id}`);
+    const login = new URL(page.url());
+    expect(login.pathname).toBe('/login');
+    expect(login.searchParams.get('next')).toBe(`/support?conversation=${id}`);
 });

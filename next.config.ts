@@ -3,6 +3,10 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
     reactStrictMode: true,
 
+    async redirects() {
+        return [{ source: '/admin/desk', destination: '/support', permanent: false }];
+    },
+
     /**
      * This console is reachable by Agents, not by crawlers, and never inside a frame.
      * Carried here rather than in middleware so a static asset answer gets them too.
