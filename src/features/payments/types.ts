@@ -6,10 +6,10 @@
  * One payment legitimately has one or two internal records behind it — for a hotel, the attempt
  * and the sale it became — so `records` is a list, and two entries is normal rather than a fault.
  */
-export type PaymentProduct = 'hotel' | 'flight' | 'unknown';
+export type PaymentProduct = 'hotel' | 'flight' | 'golf' | 'unknown';
 
 /** Which table a record came from, so the detail view knows where it was read. */
-export type PaymentSourceTable = 'bookings' | 'hotel_bookings' | 'flight_bookings' | 'booking_sessions';
+export type PaymentSourceTable = 'bookings' | 'hotel_bookings' | 'flight_bookings' | 'golf_bookings' | 'booking_sessions';
 
 export interface PaymentRecordItem {
     source: PaymentSourceTable;

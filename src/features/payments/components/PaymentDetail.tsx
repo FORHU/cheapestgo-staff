@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { useSession } from '@/shared/auth/useSession';
 import { useState } from 'react';
 
 import { Badge } from '@/shared/components/ui/badge';
@@ -38,6 +40,7 @@ function when(value: string | null) {
 
 export function PaymentDetail({ id, onClose }: { id: string; onClose: () => void }) {
     // Evidence is only gathered on request: it reads Stripe live and api-v2 records who looked.
+    const { can } = useSession();
     const [asked, setAsked] = useState(false);
 
     const sources = usePaymentSources(id);
@@ -102,7 +105,7 @@ export function PaymentDetail({ id, onClose }: { id: string; onClose: () => void
                                     <tr key={`${r.source}-${r.internalId}`}>
                                         <td className="px-3 py-2 font-mono text-xs">{r.source}</td>
                                         <td className="px-3 py-2 font-mono text-xs">{r.internalId}</td>
-                                        <td className="px-3 py-2 font-mono text-xs">{r.bookingReference ?? '—'}</td>
+                                        <td className="px-3 py-2 font-mono text-xs">{r.bookingReference && can('bookings.view') ? <Link className="underline" href={{ pathname:'/bookings', query:{ q:r.bookingReference } }}>{r.bookingReference}</Link> : r.bookingReference ?? '—'}</td>
                                         <td className="px-3 py-2">{r.bookingStatus ?? '—'}</td>
                                     </tr>
                                 ))}
