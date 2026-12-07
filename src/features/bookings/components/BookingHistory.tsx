@@ -2,6 +2,7 @@
 import { http } from '@/shared/lib/http';
 import { Button } from '@/shared/components/ui/button';
 import type { AdminBooking } from '../types';
+import { RefundRequest } from '@/features/refunds/RefundRequest';
 
 export function BookingHistory({ booking, onClose }: { booking: AdminBooking; onClose: () => void }) {
     const history = useQuery({
@@ -36,6 +37,7 @@ export function BookingHistory({ booking, onClose }: { booking: AdminBooking; on
                 ) : (
                     <p>No booking history recorded.</p>
                 ))}
+            {booking.source && <RefundRequest booking={booking} />}
         </section>
     );
 }
