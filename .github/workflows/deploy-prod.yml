@@ -1,0 +1,173 @@
+# Build the Staff Console and run it on the cheapestgo production box.
+#
+# Two things about this repository that the other deploys do not have to deal with:
+#
+#   1. `main` is not the mainline. The console's features were merged into `staging`
+#      (PRs #13-#17), and `main` still sits at the rename commit. So `ref` defaults to
+#      `staging` rather than to the default branch. The `push: main` trigger is here so
+#      that once the branches are reconciled this behaves like every other project.
+#
+#   2. NEXT_PUBLIC_* is inlined into the browser bundle by `next build`, so it has to
+#      arrive as a build arg. Setting it in the container's environment changes nothing.
+#      API_ORIGIN is the opposite: it is read per request, names an internal address, and
+#      must never reach the browser — so it is passed at `docker run`, not at build.
+#
+# The box also runs v1, geomeego and airanggo. There is deliberately no `docker prune`
+# anywhere below: prune is not scoped to a project and would remove other apps' stopped
+# containers and images.
+name: Deploy Production (staff console)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or SHA to deploy (blank = staging)"
+        required: false
+
+concurrency:
+  group: forhu-cheapestgo-staff-production
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-southeast-1
+  ECR_REPOSITORY: cheapestgo-staff
+  INSTANCE_ID: i-06fded66990e6333b
+  NETWORK: cheapestgo-v2
+  CONTAINER: cheapestgo-staff
+  HOST_PORT: "4046"
+  # Must match EXPOSE / `next start --port` in the Dockerfile.
+  APP_PORT: "3100"
+  # The v2 API on the same docker network. Resolved by container name, so it survives
+  # the API container being recreated with a different address.
+  API_ORIGIN: http://cheapestgo-v2-api:4000/api/v2
+
+jobs:
+  deploy:
+    name: Build and deploy (staff console, production)
+    # The production box is t3.medium, x86_64. An arm64 image pulls cleanly and then
+    # dies with "exec format error", which reads as a crash loop rather than as a
+    # platform mismatch.
+    runs-on: ubuntu-24.04
+    environment: production
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || (github.event_name == 'push' && github.ref) || 'staging' }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # production-cheapestgo-github, not forhu-deploy: the production box is reached
+          # by the narrower role, whose trust policy pins the OIDC `ref` claim to
+          # refs/heads/main. A run on any other branch cannot assume it, which is why the
+          # console has to reach `main` before it can deploy.
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN || 'arn:aws:iam::617163942417:role/production-cheapestgo-github' }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Resolve image tag
+        id: tag
+        run: |
+          echo "registry=${{ steps.ecr.outputs.registry }}" >> "$GITHUB_OUTPUT"
+          echo "tag=prod-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || '/api/v2' }}
+            NEXT_PUBLIC_ADMIN_HOST=${{ vars.NEXT_PUBLIC_ADMIN_HOST || 'staff.cheapestgo.com' }}
+          tags: ${{ steps.tag.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Deploy via SSM
+        id: send
+        env:
+          REGISTRY: ${{ steps.tag.outputs.registry }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          IMAGE="${REGISTRY}/${{ env.ECR_REPOSITORY }}:${TAG}"
+
+          COMMANDS=(
+            "aws ecr get-login-password --region ${{ env.AWS_REGION }} | docker login --username AWS --password-stdin ${REGISTRY}"
+            "docker pull --platform linux/amd64 ${IMAGE}"
+            "docker rm -f ${{ env.CONTAINER }} 2>/dev/null || true"
+            "docker run -d --name ${{ env.CONTAINER }} --restart unless-stopped --platform linux/amd64 --network ${{ env.NETWORK }} -e NODE_ENV=production -e API_ORIGIN=${{ env.API_ORIGIN }} -p 127.0.0.1:${{ env.HOST_PORT }}:${{ env.APP_PORT }} ${IMAGE}"
+          )
+
+          # jq builds the JSON so a quote inside any command cannot break it.
+          PARAMS=$(printf '%s\n' "${COMMANDS[@]}" | jq -R . | jq -sc '{commands: .}')
+
+          CMD_ID=$(aws ssm send-command \
+            --region "${{ env.AWS_REGION }}" \
+            --instance-ids "${{ env.INSTANCE_ID }}" \
+            --document-name AWS-RunShellScript \
+            --parameters "$PARAMS" \
+            --timeout-seconds 600 \
+            --query 'Command.CommandId' --output text)
+          echo "cmd_id=${CMD_ID}" >> "$GITHUB_OUTPUT"
+
+          aws ssm wait command-executed \
+            --region "${{ env.AWS_REGION }}" \
+            --command-id "$CMD_ID" \
+            --instance-id "${{ env.INSTANCE_ID }}" || true
+
+          STATUS=$(aws ssm get-command-invocation --region "${{ env.AWS_REGION }}" \
+            --command-id "$CMD_ID" --instance-id "${{ env.INSTANCE_ID }}" \
+            --query 'Status' --output text)
+          aws ssm get-command-invocation --region "${{ env.AWS_REGION }}" \
+            --command-id "$CMD_ID" --instance-id "${{ env.INSTANCE_ID }}" \
+            --query 'StandardOutputContent' --output text
+          aws ssm get-command-invocation --region "${{ env.AWS_REGION }}" \
+            --command-id "$CMD_ID" --instance-id "${{ env.INSTANCE_ID }}" \
+            --query 'StandardErrorContent' --output text >&2
+
+          [ "$STATUS" = "Success" ] || { echo "SSM status: $STATUS" >&2; exit 1; }
+
+      - name: Health gate
+        run: |
+          set -uo pipefail
+          # Every path but /login and /accept-invitation redirects an anonymous visitor to
+          # the sign-in page, so /login is the only URL that proves the app is rendering
+          # rather than merely listening.
+          CHECK="for i in \$(seq 1 20); do code=\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${{ env.HOST_PORT }}/login || true); echo \"attempt \$i: \$code\"; [ \"\$code\" = 200 ] && exit 0; sleep 3; done; echo 'never answered 200'; docker logs --tail 50 ${{ env.CONTAINER }} 2>&1; exit 1"
+          PARAMS=$(printf '%s' "$CHECK" | jq -R . | jq -sc '{commands: .}')
+
+          CMD_ID=$(aws ssm send-command \
+            --region "${{ env.AWS_REGION }}" \
+            --instance-ids "${{ env.INSTANCE_ID }}" \
+            --document-name AWS-RunShellScript \
+            --parameters "$PARAMS" \
+            --timeout-seconds 300 \
+            --query 'Command.CommandId' --output text)
+
+          aws ssm wait command-executed \
+            --region "${{ env.AWS_REGION }}" \
+            --command-id "$CMD_ID" \
+            --instance-id "${{ env.INSTANCE_ID }}" || true
+
+          aws ssm get-command-invocation --region "${{ env.AWS_REGION }}" \
+            --command-id "$CMD_ID" --instance-id "${{ env.INSTANCE_ID }}" \
+            --query 'StandardOutputContent' --output text
+          STATUS=$(aws ssm get-command-invocation --region "${{ env.AWS_REGION }}" \
+            --command-id "$CMD_ID" --instance-id "${{ env.INSTANCE_ID }}" \
+            --query 'Status' --output text)
+          [ "$STATUS" = "Success" ] || { echo "the container is up but /login never answered 200" >&2; exit 1; }
