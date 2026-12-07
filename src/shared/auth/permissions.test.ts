@@ -17,6 +17,14 @@ describe('isPermission', () => {
 });
 
 describe('resolvePermissions', () => {
+    it('keeps the legacy Admin inbox readable without a customer reply composer', () => {
+        for (const role of ['admin', 'super_admin']) {
+            const grants = resolvePermissions(undefined, role);
+            expect(holds(grants, 'support.conversations.view')).toBe(true);
+            expect(holds(grants, 'support.conversations.reply')).toBe(false);
+        }
+    });
+
     it('offers assignment only to Support Managers on a legacy session response', () => {
         for (const role of ['super_admin', 'admin', 'support_agent', 'support_manager']) {
             expect(holds(resolvePermissions(undefined, role), 'support.conversations.assign')).toBe(role === 'support_manager');

@@ -1,0 +1,9 @@
+.git
+.next
+.pnpm-store
+node_modules
+.env*
+*.log
+*.tsbuildinfo
+test-results
+playwright-report
