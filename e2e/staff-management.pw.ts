@@ -10,6 +10,45 @@ async function signedIn(page: Page, root: string, grants: string[]) {
     await page.route('**/api/v2/auth/me', route => route.fulfill({ json: { user: { ...admin, permissions: grants } } }));
 }
 
+test('email lookup distinguishes similar addresses across the directory and respects the filters', async ({ page, baseURL }) => {
+    const recent = { ...agent, email: 'busilanbilly@example.test' };
+    const older = { ...admin, id: 'older', fullName: 'Billy', email: 'billy@example.test', role: 'user' };
+    let releaseLookup!: () => void;
+    const pending = new Promise<void>(resolve => { releaseLookup = resolve; });
+    await signedIn(page, baseURL!, readGrants);
+    await page.route(/\/api\/v2\/admin\/users(?:\?|$)/, async route => {
+        const email = new URL(route.request().url()).searchParams.get('email');
+        if (email === older.email) await pending;
+        const users = email === null ? [recent] : [older, recent].filter(u => u.email === email);
+        await route.fulfill({ json: { users, total: users.length } });
+    });
+    await page.goto('/users');
+    const search = page.getByRole('searchbox');
+    await search.fill('Rey');
+    await expect(page.getByText(recent.email, { exact: true })).toBeVisible();
+    await page.getByLabel('Show', { exact: true }).selectOption('all');
+    await search.fill(recent.email);
+    await expect(page.getByText(recent.email, { exact: true })).toBeVisible();
+    await search.fill('  BILLY@example.test  ');
+    try {
+        await expect(page.getByText(recent.email, { exact: true })).toHaveCount(0);
+    } finally {
+        releaseLookup();
+    }
+    await expect(page.getByText(older.email, { exact: true })).toBeVisible();
+    await page.getByLabel('Show', { exact: true }).selectOption('staff');
+    await expect(page.getByText('An account with this email exists outside the selected filters.')).toBeVisible();
+    await expect(page.getByRole('row')).toHaveCount(0);
+    await page.getByLabel('Show', { exact: true }).selectOption('all');
+    await page.getByLabel('Status', { exact: true }).selectOption('banned');
+    await expect(page.getByRole('row')).toHaveCount(0);
+    await page.getByLabel('Status', { exact: true }).selectOption('active');
+    await expect(page.getByText(older.email, { exact: true })).toBeVisible();
+    await search.fill('illy@example.test');
+    await expect(page.getByText('No account matches this search.')).toBeVisible();
+    await expect(page.getByRole('row')).toHaveCount(0);
+});
+
 test('an admin manages a colleague on mobile and cannot change their own role', async ({ page, baseURL }) => {
     const member = { ...agent };
     let active = true;

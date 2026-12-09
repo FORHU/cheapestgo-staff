@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
 import { fetchStaff } from '@/features/staff/api/staff.api';
 
@@ -9,18 +10,18 @@ export const staffKeys = {
     list: () => [...staffKeys.all, 'list'] as const,
 };
 
-/**
- * One query with no arguments, because the endpoint takes none.
- *
- * Its own key rather than sharing Customers': both read from `users`, but they read different
- * endpoints with different shapes, and a shared cache entry would hand one screen the other's
- * fields.
- */
-export function useStaff(enabled: boolean) {
+export function useStaff(enabled: boolean, email?: string) {
+    const [settledEmail, setSettledEmail] = useState(email);
+    useEffect(() => {
+        if (!email) return;
+        const timer = setTimeout(() => setSettledEmail(email), 250);
+        return () => clearTimeout(timer);
+    }, [email]);
+
     return useQuery({
-        queryKey: staffKeys.list(),
-        queryFn: fetchStaff,
+        queryKey: email ? [...staffKeys.list(), email] : staffKeys.list(),
+        queryFn: ({ signal }) => fetchStaff(email, signal),
         staleTime: 60_000,
-        enabled,
+        enabled: enabled && (!email || email === settledEmail),
     });
 }
