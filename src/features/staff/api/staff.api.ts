@@ -1,25 +1,10 @@
 import { http } from '@/shared/lib/http';
 import type { Invitation, StaffResponse, StaffRole, StaffSession } from '@/features/staff/types';
 
-/**
- * Every account the endpoint will return, in one read.
- *
- * `GET /admin/users` takes no parameters — its handler's request argument is named `_req`. No
- * page, no search, no role filter: it answers `ORDER BY created_at DESC LIMIT 500` and that is
- * the whole contract. So this fetches once and the screen narrows the result itself, which is
- * sound here for the same reason it is on Customers and would not be on Bookings: the client
- * already holds everything the API will give for this view, so a filter cannot hide a row the
- * server withheld.
- *
- * Returned bare — no `{ success, data }` envelope, unlike the support desk and payments routes.
- *
- * **It is not a staff endpoint.** The query is `FROM users` with no role predicate, so every
- * customer comes back too. Nothing server-side distinguishes the two, so the Staff screen
- * filters on `role` and says in the UI that it is doing so. Treating the raw response as "the
- * staff list" would put customers on a page about who works here.
- */
-export function fetchStaff(): Promise<StaffResponse> {
-    return http.get<StaffResponse>('/admin/users');
+/** The newest 500 accounts, or an exact email lookup across the entire directory. */
+export function fetchStaff(email?: string, signal?: AbortSignal): Promise<StaffResponse> {
+    const query = email ? `?${new URLSearchParams({ email })}` : '';
+    return http.get<StaffResponse>(`/admin/users${query}`, signal);
 }
 
 export function inviteStaff(email: string, role: StaffRole) {
