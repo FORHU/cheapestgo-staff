@@ -50,33 +50,40 @@ export default function StaffPage() {
     const [status, setStatus] = useState<StaffStatus>('any');
     const [page, setPage] = useState(1);
 
-    const { data, isPending, isFetching, isError, error, refetch } = useStaff(directory);
+    const needle = search.trim().toLowerCase();
+    const email = needle.includes('@') ? needle : undefined;
+    const recent = useStaff(directory);
+    const lookup = useStaff(directory && !!email, email);
+    const { data, isPending, isFetching, isError, error, refetch } = email ? lookup : recent;
+    const knownMembers = useMemo(() => [
+        ...(recent.data?.users ?? []),
+        ...(email ? lookup.data?.users ?? [] : []),
+    ], [recent.data, email, lookup.data]);
 
-    /** Built from the roles actually returned, so the control never offers an empty filter. */
     const scopes = useMemo(() => {
-        const roles = [...new Set((data?.users ?? []).map(u => u.role))]
-            .filter(r => r !== 'user')
-            .sort();
+        const roles = new Set(knownMembers.map(u => u.role));
+        if (scope !== 'all' && scope !== 'staff') roles.add(scope);
+        roles.delete('user');
         return [
             { id: 'staff' as StaffScope, label: 'Staff only' },
-            ...roles.map(r => ({ id: r as StaffScope, label: roleName(r) })),
+            ...[...roles].sort().map(r => ({ id: r as StaffScope, label: roleName(r) })),
             { id: 'all' as StaffScope, label: 'All accounts (incl. customers)' },
         ];
-    }, [data]);
+    }, [knownMembers, scope]);
 
-    const shown = useMemo(() => {
+    const matches = useMemo(() => {
         const all = data?.users ?? [];
-        const needle = search.trim().toLowerCase();
-
-        return all.filter(u => {
-            if (scope === 'staff' && u.role === 'user') return false;
-            if (scope !== 'staff' && scope !== 'all' && u.role !== scope) return false;
-            if (status === 'active' && u.isBanned) return false;
-            if (status === 'banned' && !u.isBanned) return false;
-            if (!needle) return true;
-            return u.fullName.toLowerCase().includes(needle) || u.email.toLowerCase().includes(needle);
-        });
-    }, [data, search, scope, status]);
+        if (email) return all.filter(u => u.email.toLowerCase() === email);
+        if (!needle) return all;
+        return all.filter(u => u.fullName.toLowerCase().includes(needle) || u.email.toLowerCase().includes(needle));
+    }, [data, needle, email]);
+    const shown = useMemo(() => matches.filter(u => {
+        if (scope === 'staff' && u.role === 'user') return false;
+        if (scope !== 'staff' && scope !== 'all' && u.role !== scope) return false;
+        if (status === 'active' && u.isBanned) return false;
+        if (status === 'banned' && !u.isBanned) return false;
+        return true;
+    }), [matches, scope, status]);
 
     // Nothing is drawn until it is known what may be drawn — the same rule as the sidebar.
     if (sessionLoading) return null;
@@ -97,8 +104,13 @@ export default function StaffPage() {
     const current = Math.min(page, totalPages);
     const rows = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
     const member = directory && data?.users.find(u => u.id === memberId);
-    const roles = availableStaffRoles(user.permissions, data?.users);
+    const roles = availableStaffRoles(user.permissions, knownMembers);
     if (member && !isError) return <MemberAccess key={member.id} member={member} roles={roles} onBack={() => setMemberId(null)} />;
+
+    let emptyMessage = 'No account matches this search.';
+    if (email && matches.length) emptyMessage = 'An account with this email exists outside the selected filters.';
+    if (!needle && !data?.users.length) emptyMessage = 'No accounts returned.';
+    else if (!needle && scope === 'staff' && status === 'any') emptyMessage = 'No staff accounts — every account returned holds the customer role.';
 
     return (
         <div className="console-page">
@@ -116,7 +128,7 @@ export default function StaffPage() {
                         type="search"
                         value={search}
                         onChange={e => { setSearch(e.target.value); setPage(1); }}
-                        placeholder="Name or email"
+                        placeholder="Name or exact email"
                         className={`${FIELD} w-64`}
                     />
                 </div>
@@ -175,17 +187,13 @@ export default function StaffPage() {
                 <section className="space-y-3">
                     {shown.length === 0 ? (
                         <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-                            {data.users.length === 0
-                                ? 'No accounts returned.'
-                                : scope === 'staff' && !search && status === 'any'
-                                    ? 'No staff accounts — every account returned holds the customer role.'
-                                    : 'No account matches this search.'}
+                            {emptyMessage}
                         </p>
                     ) : (
                         <>
                             <StaffTable rows={rows} onSelect={id => { setMemberId(id); setInviting(false); }} />
 
-                            <footer className="flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
+                            {!email && <footer className="flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
                                 <span>
                                     Page {current} of {totalPages}
                                     {' · '}
@@ -204,11 +212,11 @@ export default function StaffPage() {
                                         Next
                                     </Button>
                                 </span>
-                            </footer>
+                            </footer>}
                         </>
                     )}
 
-                    {data.total >= API_ROW_LIMIT && (
+                    {!email && data.total >= API_ROW_LIMIT && (
                         <p className="text-xs text-muted-foreground">
                             The API returns at most {API_ROW_LIMIT} accounts per request, and that limit
                             has been reached — accounts beyond it are not on this screen.
