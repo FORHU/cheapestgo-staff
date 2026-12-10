@@ -46,7 +46,7 @@ describe('navFor', () => {
     });
 
     it('keeps the receiving department queue out of the general admin navigation', () => {
-        const general = NAV.flatMap(g => g.sections.map(s => s.slug)).filter(s => s !== 'escalations');
+        const general = NAV.flatMap(g => g.sections.map(s => s.slug)).filter(s => s !== 'escalations' && !s.startsWith('monitoring/'));
         expect(rowsFor('admin')).toEqual(general);
         expect(landingFor(canFor('admin'))).toBe('/');
     });
