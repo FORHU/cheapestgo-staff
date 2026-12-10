@@ -1,4 +1,4 @@
-﻿import { expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 test('reader follows a failed request from Overview to its trace and correlated logs', async ({ page, baseURL }) => {
     await page.context().addCookies([{ name: 'access_token', value: 'fixture', url: baseURL! }]);
@@ -54,7 +54,10 @@ test('reader follows a failed request from Overview to its trace and correlated 
     expect(queried.some((q) => q.includes('status=5xx'))).toBe(true);
     await page.getByRole('link', { name: 'View trace' }).first().click();
     await expect(page.getByRole('heading', { name: 'Request trace' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '/api/v2/hotels/search', exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'View correlated logs' }).click();
-    await expect(page.getByText('api.request', { exact: true }).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/monitoring\/logs\?trace=/);
+    await expect(page.getByRole('heading', { name: 'Logs', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'api.request', exact: true })).toBeVisible();
     expect(queried.some((q) => q.includes('trace=' + trace))).toBe(true);
 });
