@@ -12,6 +12,7 @@
  */
 
 export const PERMISSIONS = [
+    'monitoring.summary.view', 'monitoring.diagnostics.view', 'monitoring.incidents.manage', 'monitoring.rules.manage',
     'dashboard.view',
     'users.view', 'users.manage',
     'bookings.view', 'bookings.cancel', 'bookings.modify',
@@ -43,7 +44,7 @@ export function isPermission(value: unknown): value is Permission {
  * from before #107 shipped, or a role this map knows about before the API does.
  */
 // A legacy /auth/me cannot advertise the department escalation endpoints.
-const adminPermissions = PERMISSIONS.filter(permission => permission !== 'support.conversations.assign'
+const adminPermissions = PERMISSIONS.filter(permission => !permission.startsWith('monitoring.') && permission !== 'support.conversations.assign'
     && permission !== 'support.conversations.reply'
     && permission !== 'support.conversations.escalate' && permission !== 'support.escalations.receive'
     && permission !== 'payments.refund.request' && permission !== 'payments.refund.execute');

@@ -1,3 +1,5 @@
+import { diagnosticsSections } from '../../features/monitoring/diagnostics-sections';
+import { operationsSections } from '../../features/monitoring/operations-sections';
 import type { Permission } from '@/shared/auth/permissions';
 
 /**
@@ -81,6 +83,15 @@ export const NAV: SectionGroup[] = [
         ],
     },
     {
+        label: 'System Monitoring',
+        sections: [
+            { slug:'monitoring/overview', label:'Overview', needs:'monitoring.summary.view', blurb:'Request health and platform availability.', built:true },
+            ...diagnosticsSections, ...operationsSections,
+            { slug:'monitoring/incidents', label:'Alerts & Incidents', needs:'monitoring.incidents.manage', blurb:'Active alerts.', built:true },
+            { slug:'monitoring/rules', label:'Alert rules', needs:'monitoring.rules.manage', blurb:'Configured alert rules.', built:true },
+        ],
+    },
+    {
         label: 'Platform',
         sections: [
             { slug: 'audit',         label: 'Audit log',      needs: 'audit_logs.view',        blurb: 'Who did what, including the attempts that were refused.', built: true },
@@ -104,9 +115,17 @@ export const sectionFor = (slug: string): Section | null => BY_SLUG.get(slug) ??
  * everyone and a different place to work depending on who signed in.
  */
 export function navFor(can: (p: Permission) => boolean): SectionGroup[] {
-    return NAV
+    const visible = NAV
         .map(g => ({ ...g, sections: g.sections.filter(s => can(s.needs)) }))
         .filter(g => g.sections.length > 0);
+    const monitoring = visible.find(group => group.label === 'System Monitoring');
+    const platform = visible.find(group => group.label === 'Platform');
+    const audit = platform?.sections.find(s => s.slug === 'audit');
+    if (monitoring && platform && audit) {
+        monitoring.sections.push({ ...audit, label: 'Audit Logs' });
+        platform.sections = platform.sections.filter(s => s !== audit);
+    }
+    return visible.filter(group => group.sections.length > 0);
 }
 
 /**

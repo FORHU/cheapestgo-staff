@@ -40,7 +40,7 @@ export type StaffStatus = 'any' | 'active' | 'banned';
 
 export const staffRoles = {
     support_agent: 'Support Agent', support_manager: 'Support Manager', admin: 'Administrator',
-    finance_manager: 'Finance Manager', operations_manager: 'Operations Manager',
+    monitoring_reader: 'Monitoring Reader', finance_manager: 'Finance Manager', operations_manager: 'Operations Manager',
 } as const;
 export type StaffRole = keyof typeof staffRoles;
 export const accountRoles = { ...staffRoles, user: 'Customer' };
@@ -56,6 +56,7 @@ export function availableStaffRoles(permissions: readonly string[] | undefined, 
         || members.some(m => m.role === 'finance_manager' || m.role === 'operations_manager')) {
         roles.push('finance_manager', 'operations_manager');
     }
+    if (permissions?.some(p => p.startsWith('monitoring.')) || members.some(m => m.role === 'monitoring_reader')) roles.push('monitoring_reader');
     return roles;
 }
 
