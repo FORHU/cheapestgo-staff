@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { Providers } from '@/app/providers';
 import mark from '@/shared/components/brand-mark.svg';
+import { ClientMonitoring } from './client-monitoring';
 import './globals.css';
 
 /**
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     return (
         <html lang="en" suppressHydrationWarning>
             <body className="min-h-dvh antialiased">
+                <ClientMonitoring />
                 <Providers>{children}</Providers>
             </body>
         </html>
