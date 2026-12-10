@@ -1,4 +1,4 @@
-﻿import { diagnosticsSections } from '../../features/monitoring/diagnostics-sections';
+import { diagnosticsSections } from '../../features/monitoring/diagnostics-sections';
 import { operationsSections } from '../../features/monitoring/operations-sections';
 import type { Permission } from '@/shared/auth/permissions';
 
@@ -115,9 +115,17 @@ export const sectionFor = (slug: string): Section | null => BY_SLUG.get(slug) ??
  * everyone and a different place to work depending on who signed in.
  */
 export function navFor(can: (p: Permission) => boolean): SectionGroup[] {
-    return NAV
+    const visible = NAV
         .map(g => ({ ...g, sections: g.sections.filter(s => can(s.needs)) }))
         .filter(g => g.sections.length > 0);
+    const monitoring = visible.find(group => group.label === 'System Monitoring');
+    const platform = visible.find(group => group.label === 'Platform');
+    const audit = platform?.sections.find(s => s.slug === 'audit');
+    if (monitoring && platform && audit) {
+        monitoring.sections.push({ ...audit, label: 'Audit Logs' });
+        platform.sections = platform.sections.filter(s => s !== audit);
+    }
+    return visible.filter(group => group.sections.length > 0);
 }
 
 /**
