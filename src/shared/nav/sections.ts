@@ -1,3 +1,5 @@
+﻿import { diagnosticsSections } from '../../features/monitoring/diagnostics-sections';
+import { operationsSections } from '../../features/monitoring/operations-sections';
 import type { Permission } from '@/shared/auth/permissions';
 
 /**
@@ -78,6 +80,15 @@ export const NAV: SectionGroup[] = [
         sections: [
             { slug: 'customers', label: 'Customers', needs: 'users.view', blurb: 'Accounts, their trips and their history.', built: true },
             { slug: 'users',     label: 'Staff',     needs: 'staff.view', blurb: 'Who works here and what they may do.', built: true },
+        ],
+    },
+    {
+        label: 'System Monitoring',
+        sections: [
+            { slug:'monitoring/overview', label:'Overview', needs:'monitoring.summary.view', blurb:'Request health and platform availability.', built:true },
+            ...diagnosticsSections, ...operationsSections,
+            { slug:'monitoring/incidents', label:'Alerts & Incidents', needs:'monitoring.incidents.manage', blurb:'Active alerts.', built:true },
+            { slug:'monitoring/rules', label:'Alert rules', needs:'monitoring.rules.manage', blurb:'Configured alert rules.', built:true },
         ],
     },
     {

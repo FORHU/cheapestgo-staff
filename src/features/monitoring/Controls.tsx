@@ -1,0 +1,175 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { http, ApiError } from '@/shared/lib/http';
+import { useSession } from '@/shared/auth/useSession';
+import type { Permission } from '@/shared/auth/permissions';
+import { Button } from '@/shared/components/ui/button';
+
+export const panel = 'rounded-xl border bg-card p-4 sm:p-5';
+export const number = (n: number | null | undefined, unit = '') =>
+    n == null ? 'No sample' : `${n.toLocaleString(undefined, { maximumFractionDigits: 1 })}${unit}`;
+export const date = (s: string | null | undefined) => (s ? new Date(s).toLocaleString() : 'No observation');
+export function Gate({ needs, children }: { needs: Permission; children: ReactNode }) {
+    const { can, loading } = useSession();
+    if (loading)
+        return (
+            <p className="console-page" role="status">
+                Checking access…
+            </p>
+        );
+    if (!can(needs)) return <p className="console-page">This account cannot view this monitoring screen.</p>;
+    return <>{children}</>;
+}
+export function useWindow() {
+    const [range, setRange] = useState('1h'),
+        [service, setService] = useState('all'),
+        [refresh, setRefresh] = useState(0);
+    return { range, setRange, service, setService, refresh, setRefresh };
+}
+export function useMonitor<T>(view: string, params: Record<string, string>, refresh = 0) {
+    const { user } = useSession();
+    const search = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ''));
+    return useQuery({
+        queryKey: ['monitoring', user?.id, view, search.toString()],
+        queryFn: ({ signal }) => http.get<T>(`/admin/monitoring/${view}?${search}`, signal, 'no-store'),
+        enabled: !!user,
+        retry: false,
+        gcTime: 0,
+        refetchInterval: refresh || false,
+    });
+}
+export function Controls({
+    options,
+    onRefresh,
+    service = true,
+    change,
+}: {
+    options: ReturnType<typeof useWindow>;
+    onRefresh: () => void;
+    service?: boolean;
+    change?: () => void;
+}) {
+    return (
+        <div className="flex flex-wrap items-end gap-3 text-sm">
+            <label>
+                Time range
+                <select
+                    className="staff-field block"
+                    value={options.range}
+                    onChange={(e) => {
+                        options.setRange(e.target.value);
+                        change?.();
+                    }}
+                >
+                    {['15m', '1h', '6h', '24h'].map((v) => (
+                        <option key={v}>{v}</option>
+                    ))}
+                </select>
+            </label>
+            {service && (
+                <label>
+                    Request service
+                    <select
+                        className="staff-field block"
+                        value={options.service}
+                        onChange={(e) => {
+                            options.setService(e.target.value);
+                            change?.();
+                        }}
+                    >
+                        {['all', 'cheapestgo-api', 'cheapestgo-web', 'airanggo-web', 'cheapestgo-staff'].map((v) => (
+                            <option key={v} value={v}>
+                                {v === 'all' ? 'All services' : v}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            )}
+            <label>
+                Auto-refresh
+                <select
+                    className="staff-field block"
+                    value={options.refresh}
+                    onChange={(e) => options.setRefresh(Number(e.target.value))}
+                >
+                    {[
+                        [0, 'Off'],
+                        [30000, '30 seconds'],
+                        [60000, '1 minute'],
+                        [300000, '5 minutes'],
+                    ].map(([v, label]) => (
+                        <option key={v} value={v}>
+                            {label}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <Button variant="outline" onClick={onRefresh}>
+                Refresh
+            </Button>
+        </div>
+    );
+}
+export function Problem({ error }: { error: unknown }) {
+    const message =
+        error instanceof ApiError && [401, 403].includes(error.status)
+            ? 'Access to this monitoring screen was refused.'
+            : 'Monitoring is unavailable. Refresh to try again.';
+    return (
+        <p role="alert" className="rounded-md border border-destructive p-3 text-destructive">
+            {message}
+        </p>
+    );
+}
+export function GridTable({
+    headers,
+    rows,
+    empty = 'No observations in this time range.',
+}: {
+    headers: string[];
+    rows: ReactNode[][];
+    empty?: string;
+}) {
+    if (!rows.length) return <p className="rounded-lg border border-dashed p-4 text-muted-foreground">{empty}</p>;
+    return (
+        <div className="overflow-x-auto rounded-lg border">
+            <table className="w-full text-left text-sm">
+                <thead className="bg-muted">
+                    <tr>
+                        {headers.map((h) => (
+                            <th scope="col" key={h} className="whitespace-nowrap px-3 py-2">
+                                {h}
+                            </th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map((row, i) => (
+                        <tr key={i} className="border-t align-top">
+                            {row.map((v, j) => (
+                                <td key={j} className="px-3 py-2">
+                                    {v ?? '—'}
+                                </td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+export function Pager({ page, more, onPage }: { page: number; more: boolean; onPage: (n: number) => void }) {
+    return (
+        <div className="flex items-center gap-3 text-sm">
+            <Button variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+                Previous
+            </Button>
+            Page {page}
+            <Button variant="outline" disabled={!more} onClick={() => onPage(page + 1)}>
+                Next
+            </Button>
+        </div>
+    );
+}
