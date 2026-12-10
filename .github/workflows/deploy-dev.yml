@@ -132,7 +132,7 @@ jobs:
             "docker pull --platform linux/arm64 ${IMAGE}"
             "docker rm -f ${{ env.LEGACY_CONTAINER }} 2>/dev/null || true"
             "docker rm -f ${{ env.CONTAINER }} 2>/dev/null || true"
-            "docker run -d --name ${{ env.CONTAINER }} --restart unless-stopped --platform linux/arm64 --network ${{ env.NETWORK }} -e NODE_ENV=production -e API_ORIGIN=${{ env.API_ORIGIN }} -p 127.0.0.1:${{ env.HOST_PORT }}:${{ env.APP_PORT }} ${IMAGE}"
+            "docker run -d --name ${{ env.CONTAINER }} --restart unless-stopped --platform linux/arm64 --network ${{ env.NETWORK }} -e NODE_ENV=production -e DEPLOY_ENV=staging -e API_ORIGIN=${{ env.API_ORIGIN }} -p 127.0.0.1:${{ env.HOST_PORT }}:${{ env.APP_PORT }} ${IMAGE}"
           )
 
           # jq builds the JSON so a quote inside any command cannot break it.
