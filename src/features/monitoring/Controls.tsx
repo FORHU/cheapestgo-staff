@@ -22,9 +22,9 @@ export function Gate({ needs, children }: { needs: Permission; children: ReactNo
     if (!can(needs)) return <p className="console-page">This account cannot view this monitoring screen.</p>;
     return <>{children}</>;
 }
-export function useWindow() {
-    const [range, setRange] = useState('1h'),
-        [service, setService] = useState('all'),
+export function useWindow(initialRange = '1h', initialService = 'all') {
+    const [range, setRange] = useState(initialRange),
+        [service, setService] = useState(initialService),
         [refresh, setRefresh] = useState(0);
     return { range, setRange, service, setService, refresh, setRefresh };
 }
