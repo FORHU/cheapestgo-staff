@@ -1,0 +1,471 @@
+'use client';
+
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useState, Suspense } from 'react';
+import { Button } from '@/shared/components/ui/button';
+import { Controls, Gate, GridTable, Pager, Problem, date, number, panel, useMonitor, useWindow } from './Controls';
+
+type View = 'apis' | 'integrations' | 'logs' | 'errors';
+const titles = { apis: 'APIs', integrations: 'Integrations', logs: 'Logs', errors: 'Errors' };
+type Event = {
+    time: string;
+    event: string;
+    service: string;
+    environment: string | null;
+    severity: string | null;
+    method: string | null;
+    endpoint: string | null;
+    status: number | null;
+    duration: number | null;
+    requestId: string | null;
+    traceId: string | null;
+    category: string | null;
+    kind: string | null;
+    site: string | null;
+    workflow: string | null;
+    provider: string | null;
+    code: string | null;
+};
+type EventPage = { rows: Event[]; total: number; end: number; limited: boolean };
+const link = 'break-all text-primary underline';
+const filterNames = ['search', 'endpoint', 'method', 'status', 'severity', 'category', 'trace'] as const;
+function eventDetail(r: Event, range: string, end: number) {
+    return (
+        <details>
+            <summary className="cursor-pointer text-primary">Details</summary>
+            <dl className="mt-2 min-w-48 space-y-1">
+                {Object.entries({
+                    Time: date(r.time),
+                    Service: r.service,
+                    Environment: r.environment,
+                    Severity: r.severity,
+                    Message: r.event,
+                    'Request ID': r.requestId,
+                    'Trace ID': r.traceId,
+                    'Booking workflow': r.workflow,
+                    Category: r.category,
+                    'Error detail': r.kind,
+                    'Stack location': r.site,
+                    Provider: r.provider,
+                    'Provider code': r.code,
+                })
+                    .filter(([, v]) => v != null)
+                    .map(([k, v]) => (
+                        <div key={k}>
+                            <dt className="text-xs text-muted-foreground">{k}</dt>
+                            <dd className="break-all">{v}</dd>
+                        </div>
+                    ))}
+            </dl>
+            {traceLink(r, range, end)}
+        </details>
+    );
+}
+const traceLink = (r: Event, range: string, end: number) =>
+    r.traceId ? (
+        <Link className={link} href={`/monitoring/traces/${r.traceId}?range=${range}&end=${end}`}>
+            View trace
+        </Link>
+    ) : null;
+function Events({ view }: { view: 'apis' | 'logs' }) {
+    const params = useSearchParams(),
+        opt = useWindow(params.get('range') ?? '1h', params.get('service') ?? 'all');
+    const initial = Object.fromEntries(filterNames.map((k) => [k, params.get(k) ?? '']));
+    const [draft, setDraft] = useState(initial),
+        [filters, setFilters] = useState(initial),
+        [sort, setSort] = useState('newest');
+    const [page, setPage] = useState(1),
+        [end, setEnd] = useState(params.get('end') ?? '');
+    const reset = () => {
+        setPage(1);
+        setEnd('');
+    };
+    const query = useMonitor<EventPage>(
+        view,
+        { ...filters, range: opt.range, service: opt.service, sort, page: String(page), end },
+        end ? 0 : opt.refresh,
+    );
+    const rows = query.data?.rows ?? [],
+        until = query.data?.end ?? 0;
+    const choices: Record<string, string[]> = {
+        method: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'OTHER'],
+        severity: ['INFO', 'WARN', 'ERROR', 'DEBUG', 'FATAL'],
+        category: ['client', 'backend', 'database', 'supplier', 'booking', 'payment'],
+    };
+    return (
+        <>
+            <Controls
+                options={opt}
+                change={reset}
+                onRefresh={() => {
+                    reset();
+                    void query.refetch();
+                }}
+            />
+            <form
+                className="flex flex-wrap items-end gap-3 text-sm"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    setFilters(draft);
+                    reset();
+                }}
+            >
+                {filterNames
+                    .filter((k) => view === 'logs' || k !== 'severity')
+                    .map((k) => (
+                        <label className="capitalize" key={k}>
+                            {k === 'endpoint'
+                                ? 'Route template'
+                                : k === 'trace'
+                                  ? 'Trace ID'
+                                  : k === 'status'
+                                    ? 'HTTP status'
+                                    : k}
+                            {choices[k] ? (
+                                <select
+                                    className="staff-field block"
+                                    value={draft[k]}
+                                    onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+                                >
+                                    <option value="">All</option>
+                                    {choices[k].map((v) => (
+                                        <option key={v}>{v}</option>
+                                    ))}
+                                </select>
+                            ) : (
+                                <input
+                                    className="staff-field block max-w-full"
+                                    value={draft[k]}
+                                    type="search"
+                                    maxLength={k === 'trace' ? 32 : k === 'endpoint' ? 160 : 100}
+                                    pattern={
+                                        k === 'trace'
+                                            ? '[a-f0-9]{32}'
+                                            : k === 'status'
+                                              ? '[1-5]([0-9]{2}|xx)'
+                                              : undefined
+                                    }
+                                    placeholder={k === 'status' ? '500 or 5xx' : undefined}
+                                    onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+                                />
+                            )}
+                        </label>
+                    ))}
+                <Button>Apply filters</Button>
+            </form>
+            <label className="block text-sm">
+                Sort{' '}
+                <select
+                    className="staff-field"
+                    value={sort}
+                    onChange={(e) => {
+                        setSort(e.target.value);
+                        reset();
+                    }}
+                >
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="slowest">Longest duration</option>
+                </select>
+            </label>
+            {query.isError ? (
+                <Problem error={query.error} />
+            ) : !query.data ? (
+                <p>Loading events…</p>
+            ) : (
+                <>
+                    {query.data.limited && (
+                        <p className="text-amber-500">
+                            Showing a window of 1,000 matching events. Narrow the time range for other events.
+                        </p>
+                    )}
+                    <GridTable
+                        headers={
+                            view === 'apis'
+                                ? [
+                                      'Time',
+                                      'Method',
+                                      'Endpoint',
+                                      'Status',
+                                      'Duration',
+                                      'Request ID',
+                                      'Trace ID',
+                                      'Error',
+                                      'Details',
+                                  ]
+                                : [
+                                      'Time',
+                                      'Severity',
+                                      'Service',
+                                      'Environment',
+                                      'Message',
+                                      'Request ID',
+                                      'Trace',
+                                      'Details',
+                                  ]
+                        }
+                        rows={rows.map((r) =>
+                            view === 'apis'
+                                ? [
+                                      date(r.time),
+                                      r.method,
+                                      r.endpoint,
+                                      r.status,
+                                      number(r.duration, ' ms'),
+                                      r.requestId,
+                                      <>
+                                          {r.traceId}
+                                          <br />
+                                          {traceLink(r, opt.range, until)}
+                                      </>,
+                                      r.kind ?? r.category,
+                                      eventDetail(r, opt.range, until),
+                                  ]
+                                : [
+                                      date(r.time),
+                                      r.severity,
+                                      r.service,
+                                      r.environment,
+                                      r.event,
+                                      r.requestId,
+                                      traceLink(r, opt.range, until),
+                                      eventDetail(r, opt.range, until),
+                                  ],
+                        )}
+                    />
+                    <Pager
+                        page={page}
+                        more={page * 25 < query.data.total}
+                        onPage={(p) => {
+                            setEnd(String(until));
+                            setPage(p);
+                        }}
+                    />
+                </>
+            )}
+        </>
+    );
+}
+type Group = { category: string; operation: string; kind: string; count: string; first: string; last: string };
+function Errors() {
+    const opt = useWindow(),
+        [page, setPage] = useState(1),
+        [end, setEnd] = useState(''),
+        [sort, setSort] = useState('newest');
+    const q = useMonitor<{ rows: Group[]; hasMore: boolean; end: number }>(
+        'errors',
+        { range: opt.range, service: opt.service, page: String(page), sort, end },
+        end ? 0 : opt.refresh,
+    );
+    const reset = () => {
+        setEnd('');
+        setPage(1);
+    };
+    return (
+        <>
+            <Controls
+                options={opt}
+                change={reset}
+                onRefresh={() => {
+                    reset();
+                    void q.refetch();
+                }}
+            />
+            <label>
+                Last occurrence{' '}
+                <select
+                    className="staff-field"
+                    value={sort}
+                    onChange={(e) => {
+                        reset();
+                        setSort(e.target.value);
+                    }}
+                >
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                </select>
+            </label>
+            {q.isError ? (
+                <Problem error={q.error} />
+            ) : q.data ? (
+                <>
+                    <GridTable
+                        headers={['Category', 'Operation', 'Error', 'Lifetime occurrences', 'First seen', 'Last seen']}
+                        rows={q.data.rows.map((r) => [
+                            r.category,
+                            r.operation,
+                            r.kind,
+                            r.count,
+                            date(r.first),
+                            date(r.last),
+                        ])}
+                    />
+                    <Pager
+                        page={page}
+                        more={q.data.hasMore}
+                        onPage={(n) => {
+                            setEnd(String(q.data.end));
+                            setPage(n);
+                        }}
+                    />
+                </>
+            ) : (
+                <p>Loading groups…</p>
+            )}
+        </>
+    );
+}
+type Provider = {
+    provider: string;
+    state: string;
+    total: number;
+    successes: number;
+    failures: number;
+    timeouts: number;
+    failureRate: number | null;
+    average: number | null;
+    p95: number | null;
+    success: string | null;
+    failure: string | null;
+    recentFailures: { time: string; code: string | null; status: number | null }[];
+    codes: string[];
+    incidents: string[];
+};
+function Integrations() {
+    const opt = useWindow(),
+        [order, setOrder] = useState('provider');
+    const q = useMonitor<{ rows: Provider[]; statusAvailable: boolean; alertsAvailable: boolean }>(
+        'integrations',
+        { range: opt.range },
+        opt.refresh,
+    );
+    const rows = [...(q.data?.rows ?? [])].sort((a, b) =>
+        order === 'provider' ? a.provider.localeCompare(b.provider) : b.failures - a.failures,
+    );
+    return (
+        <>
+            <Controls options={opt} service={false} onRefresh={() => void q.refetch()} />
+            <label>
+                Sort{' '}
+                <select className="staff-field" value={order} onChange={(e) => setOrder(e.target.value)}>
+                    <option value="provider">Provider name</option>
+                    <option value="failures">Most failures</option>
+                </select>
+            </label>
+            {q.isError ? (
+                <Problem error={q.error} />
+            ) : q.data ? (
+                <>
+                    {!q.data.statusAvailable && <p role="alert">Provider status is unavailable.</p>}
+                    <GridTable
+                        headers={[
+                            'Provider',
+                            'Availability',
+                            'Requests',
+                            'Successes',
+                            'Failures',
+                            'Timeouts',
+                            'Failure rate',
+                            'Average',
+                            'p95',
+                            'Last success',
+                            'Last failure',
+                            'Recent failed calls',
+                            'Recent error codes',
+                            'Active incidents',
+                        ]}
+                        rows={rows.map((r) => [
+                            r.provider,
+                            r.state,
+                            r.total,
+                            r.successes,
+                            r.failures,
+                            r.timeouts,
+                            number(r.failureRate, '%'),
+                            number(r.average, ' ms'),
+                            number(r.p95, ' ms'),
+                            date(r.success),
+                            date(r.failure),
+                            r.recentFailures
+                                .map((f) => `${date(f.time)} ? ${f.code ?? f.status ?? 'Failure'}`)
+                                .join(' / ') || 'None observed',
+                            r.codes.join(', ') || 'None',
+                            q.data.alertsAvailable ? r.incidents.join(', ') || 'None' : 'Unavailable',
+                        ])}
+                    />
+                </>
+            ) : (
+                <p>Loading providers…</p>
+            )}
+        </>
+    );
+}
+export function Diagnostic({ view }: { view: View }) {
+    return (
+        <Gate needs="monitoring.diagnostics.view">
+            <section className="console-page">
+                <h1>{titles[view]}</h1>
+                <Suspense fallback={<p>Loading…</p>}>
+                    {view === 'integrations' ? (
+                        <Integrations />
+                    ) : view === 'errors' ? (
+                        <Errors />
+                    ) : (
+                        <Events view={view} />
+                    )}
+                </Suspense>
+            </section>
+        </Gate>
+    );
+}
+export function Trace({ id }: { id: string }) {
+    return (
+        <Gate needs="monitoring.diagnostics.view">
+            <Suspense>
+                <TraceContent id={id} />
+            </Suspense>
+        </Gate>
+    );
+}
+function TraceContent({ id }: { id: string }) {
+    const params = useSearchParams(),
+        q = useMonitor<{
+            retained: boolean;
+            spans: { time: string; method: string; endpoint: string; duration: number; status: number }[];
+        }>(`traces/${encodeURIComponent(id)}`, {});
+    const search = new URLSearchParams({ trace: id, range: params.get('range') ?? '1h' });
+    const end = params.get('end');
+    if (end) search.set('end', end);
+    return (
+        <section className="console-page">
+            <h1>Request trace</h1>
+            <div className={panel}>
+                <p className="break-all font-mono">{id}</p>
+                <Link className={link} href={`/monitoring/logs?${search}`}>
+                    View correlated logs
+                </Link>
+            </div>
+            {q.isError ? (
+                <Problem error={q.error} />
+            ) : q.data ? (
+                q.data.retained ? (
+                    <GridTable
+                        headers={['Started', 'Method', 'Endpoint', 'Status', 'Duration']}
+                        rows={q.data.spans.map((s) => [
+                            date(s.time),
+                            s.method,
+                            s.endpoint,
+                            s.status,
+                            number(s.duration, ' ms'),
+                        ])}
+                    />
+                ) : (
+                    <p>This trace was not retained. Its logs can still be queried.</p>
+                )
+            ) : (
+                <p>Loading trace…</p>
+            )}
+        </section>
+    );
+}
