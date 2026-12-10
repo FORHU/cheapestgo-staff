@@ -2,11 +2,17 @@ import { env } from './env';
 
 const surface = 'staff';
 
+const ids = new WeakMap<object, string>();
+export function correlatedError<T extends Error>(error: T, response: Response): T {
+    const id = response.headers?.get('x-request-id');
+    if (id) ids.set(error, id);
+    return error;
+}
+
 export function installMonitoring(browser: Window, sample = Math.random) {
     const fetch = browser.fetch.bind(browser);
     const api = new URL(env.NEXT_PUBLIC_API_URL, browser.location.href);
     const endpoint = api.href.replace(/\/$/, '') + '/client-events';
-    const ids = new WeakMap<object, string>();
     const newId = () => browser.crypto?.randomUUID?.();
     let nextReport = 0;
     function report(kind: string, requestId?: string) {
