@@ -1,3 +1,4 @@
+import { correlatedError } from './client-monitoring';
 import { env } from '@/shared/lib/env';
 
 /**
@@ -23,7 +24,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
     const body = await res.json().catch(() => null) as { message?: string; error?: string } | null;
     if (!res.ok) {
-        throw new ApiError(res.status, body?.message ?? `Request failed (${res.status})`, body?.error);
+        throw correlatedError(new ApiError(res.status, body?.message ?? `Request failed (${res.status})`, body?.error), res);
     }
     return body as T;
 }
