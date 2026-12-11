@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
+import { useTypedConfirmation } from '@/shared/components/TypedConfirmation';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { ApiError } from '@/shared/lib/http';
@@ -51,6 +52,7 @@ export function RebuildPanel({ paymentIntentId, onClose, onDone }: {
 }) {
     const { data, isPending, isError, error } = useRebuildDraft(paymentIntentId);
     const rebuild = useRebuildBooking();
+    const { confirm, dialog } = useTypedConfirmation();
     const draft = data?.draft;
 
     const [fields, setFields] = useState<RebuildFields | null>(null);
@@ -71,11 +73,14 @@ export function RebuildPanel({ paymentIntentId, onClose, onDone }: {
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!fields || !draft) return;
-        rebuild.mutate(
-            { paymentIntentId, body: { ...fields, status, reason: reason.trim() } },
-            { onSuccess: () => onDone(draft.bookingReference) },
-        );
+        if (!fields || !draft || rebuild.isPending) return;
+        const body = { ...fields, status, reason: reason.trim() };
+        confirm({
+            title: 'Record booking', phrase: 'REBUILD',
+            consequence: 'This records the reviewed stay against the existing payment.',
+            details: { Payment: paymentIntentId, Booking: draft.bookingReference, Status: status, 'Audit reason': body.reason },
+            onConfirm: () => rebuild.mutate({ paymentIntentId, body }, { onSuccess: () => onDone(draft.bookingReference) }),
+        });
     };
 
     const refused = isError && error instanceof ApiError && (error.status === 401 || error.status === 403);
@@ -198,7 +203,7 @@ export function RebuildPanel({ paymentIntentId, onClose, onDone }: {
                     </div>
 
                     {rebuild.isError && (
-                        <p className="text-sm text-destructive">
+                        <p role="alert" className="text-sm text-destructive">
                             {rebuild.error instanceof ApiError && rebuild.error.status === 403
                                 ? 'This account may not rebuild a booking — the API refused the request.'
                                 : rebuild.error instanceof Error
@@ -212,6 +217,7 @@ export function RebuildPanel({ paymentIntentId, onClose, onDone }: {
                     </Button>
                 </form>
             )}
+            {dialog}
         </section>
     );
 }
