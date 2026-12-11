@@ -28,12 +28,33 @@ export function useWindow(initialRange = '1h', initialService = 'all') {
         [refresh, setRefresh] = useState(0);
     return { range, setRange, service, setService, refresh, setRefresh };
 }
+export type LocalSource = {
+    brand: string;
+    started: string;
+    since: string;
+    capacity: number;
+    partial: boolean;
+    serviceObserved: boolean;
+};
+export function LocalCoverage({ source, events = true }: { source?: LocalSource; events?: boolean }) {
+    if (!source) return null;
+    return (
+        <p className="text-sm text-muted-foreground">
+            {source.brand} · This API instance · Started {date(source.started)}.
+            {events &&
+                (source.serviceObserved
+                    ? ` Showing up to ${number(source.capacity)} recent events. Coverage begins ${date(source.since)}.${source.partial ? ' The selected range starts before retained history.' : ''}`
+                    : ' The selected service is outside this instance’s coverage. Select All services or cheapestgo-api.')}
+        </p>
+    );
+}
 export function useMonitor<T>(view: string, params: Record<string, string>, refresh = 0) {
     const { user } = useSession();
     const search = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ''));
     return useQuery({
         queryKey: ['monitoring', user?.id, view, search.toString()],
-        queryFn: ({ signal }) => http.get<T>(`/admin/monitoring/${view}?${search}`, signal, 'no-store'),
+        queryFn: ({ signal }) =>
+            http.get<T & { local?: LocalSource }>(`/admin/monitoring/${view}?${search}`, signal, 'no-store'),
         enabled: !!user,
         retry: false,
         gcTime: 0,
@@ -139,8 +160,8 @@ export function Problem({ error }: { error: unknown }) {
         error instanceof ApiError && error.code === 'MONITORING_IDENTITY_MISSING'
             ? 'Telemetry is disconnected. Operations needs to connect the private monitoring reader and install the API client certificate.'
             : error instanceof ApiError && [401, 403].includes(error.status)
-            ? 'Access to this monitoring screen was refused.'
-            : 'Monitoring is unavailable. Refresh to try again.';
+              ? 'Access to this monitoring screen was refused.'
+              : 'Monitoring is unavailable. Refresh to try again.';
     return (
         <p role="alert" className="rounded-md border border-destructive p-3 text-destructive">
             {message}
