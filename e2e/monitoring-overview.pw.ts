@@ -39,9 +39,32 @@ for (const width of [390, 1280])
         );
         await page.goto('/monitoring/overview');
         await expect(page.getByText('Stale observations')).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Investigate server errors' })).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Investigate failed requests' })).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         down = true;
         await page.getByRole('button', { name: 'Refresh', exact: true }).click();
         await expect(page.getByText('Monitoring unavailable', { exact: true })).toBeVisible();
     });
+
+for (const view of ['incidents', 'rules']) {
+    test(`${view} refreshes on the chosen interval`, async ({ page, baseURL }) => {
+        await page.clock.install();
+        await page.context().addCookies([{ name: 'access_token', value: 'fixture', url: baseURL! }]);
+        await page.route('**/api/v2/auth/me', (route) => route.fulfill({
+            json: { user: { id: 'operator', role: 'admin', permissions: [`monitoring.${view}.manage`] } },
+        }));
+        let reads = 0;
+        await page.route(`**/admin/monitoring/${view}*`, (route) =>
+            route.fulfill({ json: { rows: [{ name: 'API health', state: ++reads === 1 ? 'pending' : 'active' }] } }),
+        );
+        await page.goto(`/monitoring/${view}`);
+        await expect(page.getByRole('cell', { name: 'pending' })).toBeVisible();
+        await page.getByLabel('Auto-refresh').selectOption('30000');
+        await page.clock.fastForward('00:31');
+        await expect(page.getByRole('cell', { name: 'active' })).toBeVisible();
+        await page.getByLabel('Auto-refresh').selectOption('0');
+        const stopped = reads;
+        await page.clock.fastForward('01:00');
+        expect(reads).toBe(stopped);
+    });
+}

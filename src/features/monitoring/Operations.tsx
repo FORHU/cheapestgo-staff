@@ -130,8 +130,8 @@ function JobContent() {
                 service={false}
                 change={reset}
                 onRefresh={() => {
-                    reset();
-                    void q.refetch();
+                    if (end) reset();
+                    else void q.refetch();
                 }}
             />
             {q.isError ? (
@@ -233,6 +233,7 @@ function JobContent() {
                         page={page}
                         more={page * 25 < q.data.total}
                         onPage={(p) => {
+                            opt.setRefresh(0);
                             setPage(p);
                             setEnd(String(q.data.end));
                         }}

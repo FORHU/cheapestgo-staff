@@ -99,8 +99,8 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                 options={opt}
                 change={reset}
                 onRefresh={() => {
-                    reset();
-                    void query.refetch();
+                    if (end) reset();
+                    else void query.refetch();
                 }}
             />
             <form
@@ -108,7 +108,7 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                 onSubmit={(e) => {
                     e.preventDefault();
                     setFilters(draft);
-                    reset();
+                    setPage(1);
                 }}
             >
                 {filterNames
@@ -143,15 +143,21 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                                         k === 'trace'
                                             ? '[a-f0-9]{32}'
                                             : k === 'status'
-                                              ? '[1-5]([0-9]{2}|xx)'
+                                              ? 'failed|[1-5]([0-9]{2}|xx)'
                                               : undefined
                                     }
-                                    placeholder={k === 'status' ? '500 or 5xx' : undefined}
+                                    list={k === 'status' ? 'http-status-filters' : undefined}
+                                    placeholder={k === 'status' ? 'failed, 5xx or 500' : undefined}
                                     onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
                                 />
                             )}
                         </label>
                     ))}
+                <datalist id="http-status-filters">
+                    <option value="failed">All failures (4xx and 5xx)</option>
+                    <option value="4xx">Client errors</option>
+                    <option value="5xx">Server errors</option>
+                </datalist>
                 <Button>Apply filters</Button>
             </form>
             <label className="block text-sm">
@@ -161,7 +167,7 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                     value={sort}
                     onChange={(e) => {
                         setSort(e.target.value);
-                        reset();
+                        setPage(1);
                     }}
                 >
                     <option value="newest">Newest first</option>
@@ -238,6 +244,7 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                         page={page}
                         more={page * 25 < query.data.total}
                         onPage={(p) => {
+                            opt.setRefresh(0);
                             setEnd(String(until));
                             setPage(p);
                         }}
@@ -268,8 +275,8 @@ function Errors() {
                 options={opt}
                 change={reset}
                 onRefresh={() => {
-                    reset();
-                    void q.refetch();
+                    if (end) reset();
+                    else void q.refetch();
                 }}
             />
             <label>
@@ -305,6 +312,7 @@ function Errors() {
                         page={page}
                         more={q.data.hasMore}
                         onPage={(n) => {
+                            opt.setRefresh(0);
                             setEnd(String(q.data.end));
                             setPage(n);
                         }}
