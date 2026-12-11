@@ -2,7 +2,19 @@
 
 import Link from 'next/link';
 import { useSession } from '@/shared/auth/useSession';
-import { Controls, Gate, GridTable, Problem, RefreshControls, date, number, panel, useMonitor, useWindow } from './Controls';
+import {
+    Controls,
+    Gate,
+    GridTable,
+    LocalCoverage,
+    Problem,
+    RefreshControls,
+    date,
+    number,
+    panel,
+    useMonitor,
+    useWindow,
+} from './Controls';
 import { diagnosticsSections } from './diagnostics-sections';
 
 type Source<T> = { available: boolean; data: T | null; reason?: string };
@@ -18,6 +30,7 @@ type Traffic = {
     availability: { status: number; observed: string } | null;
 };
 type Summary = {
+    process?: { uptimeSeconds: number; rssMiB: number };
     databaseReadyNow?: boolean;
     traffic: Source<Traffic>;
     host: Source<Record<string, number | null>>;
@@ -32,7 +45,8 @@ export function health(data: Summary) {
         probe = traffic?.availability;
     if (
         (data.alerts.data ?? 0) > 0 ||
-        (host?.['Database availability'] === 0 || data.databaseReadyNow === false) ||
+        host?.['Database availability'] === 0 ||
+        data.databaseReadyNow === false ||
         (probe && !stale(probe.observed) && probe.status >= 400) ||
         data.suppliers.data?.some((p) => p.state === 'Failing')
     )
@@ -59,7 +73,15 @@ function OverviewContent() {
         data = q.data;
     const t = data?.traffic.data,
         h = data?.host.data,
-        state = data && health(data);
+        state =
+            data &&
+            (data.local
+                ? !data.databaseReadyNow
+                    ? 'Database unavailable'
+                    : data.alerts.data
+                      ? 'Elevated API server errors'
+                      : 'API responding · database ready'
+                : health(data));
     const cards = [
         ['Requests', number(t?.total)],
         ['Successful', number(t?.succeeded)],
@@ -80,21 +102,33 @@ function OverviewContent() {
             ) : (
                 <>
                     <div className={panel}>
-                        <h2 className="text-sm text-muted-foreground">Overall health</h2>
+                        <h2 className="text-sm text-muted-foreground">
+                            {data.local ? 'Current API health' : 'Overall health'}
+                        </h2>
                         <p
-                            className={`text-2xl font-semibold ${state === 'Healthy' ? 'text-emerald-500' : state === 'Monitoring unavailable' || state === 'Degraded' ? 'text-destructive' : 'text-amber-500'}`}
+                            className={`text-2xl font-semibold ${state === 'Healthy' || state === 'API responding · database ready' ? 'text-emerald-500' : data.local || state === 'Monitoring unavailable' || state === 'Degraded' ? 'text-destructive' : 'text-amber-500'}`}
                         >
                             {state}
                         </p>
                         <p className="text-sm">Latest request · {date(t?.observed)}</p>
+                        <LocalCoverage source={data.local} />
                         {data.traffic.reason === 'identity_missing' && (
-                            <p>The API has no monitoring client certificate. Operations needs to connect the private monitoring reader to collect traffic, traces and alerts.</p>
+                            <p>
+                                The API has no monitoring client certificate. Operations needs to connect the private
+                                monitoring reader to collect traffic, traces and alerts.
+                            </p>
                         )}
                     </div>
                     <div>
                         <h2 className="mb-2 font-semibold">Request traffic</h2>
-                        {!data.traffic.available ? (
-                            data.traffic.reason === 'identity_missing' ? <p>Traffic history is unavailable.</p> : <Problem error={null} />
+                        {data.local?.serviceObserved === false ? (
+                            <p>Request traffic is outside local coverage for this service.</p>
+                        ) : !data.traffic.available ? (
+                            data.traffic.reason === 'identity_missing' ? (
+                                <p>Traffic history is unavailable.</p>
+                            ) : (
+                                <Problem error={null} />
+                            )
                         ) : (
                             <>
                                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -128,9 +162,19 @@ function OverviewContent() {
                                       ? 'No observation'
                                       : 'Unavailable'}
                             </p>
-                            <p>Active incidents · {data.alerts.available ? number(data.alerts.data) : 'Unavailable'}</p>
-                            {data.databaseReadyNow !== undefined && <p>Database readiness now · {data.databaseReadyNow ? 'Available' : 'Unavailable'}</p>}
-                            {data.host.available ? (
+                            <p>
+                                {data.local ? 'Active local checks' : 'Active incidents'} ·{' '}
+                                {data.alerts.available ? number(data.alerts.data) : 'Unavailable'}
+                            </p>
+                            {data.databaseReadyNow !== undefined && (
+                                <p>Database readiness now · {data.databaseReadyNow ? 'Available' : 'Unavailable'}</p>
+                            )}
+                            {data.process ? (
+                                <>
+                                    <p>Process memory · {number(data.process.rssMiB, ' MiB')}</p>
+                                    <p>Process uptime · {number(data.process.uptimeSeconds, ' s')}</p>
+                                </>
+                            ) : data.host.available ? (
                                 <>
                                     <p>
                                         Database ·{' '}
@@ -146,8 +190,10 @@ function OverviewContent() {
                                         </p>
                                     ))}
                                 </>
+                            ) : data.host.reason === 'identity_missing' ? (
+                                <p>Host metrics are unavailable.</p>
                             ) : (
-                                data.host.reason === 'identity_missing' ? <p>Host metrics are unavailable.</p> : <Problem error={null} />
+                                <Problem error={null} />
                             )}
                         </div>
                         <div className={panel}>
@@ -156,9 +202,16 @@ function OverviewContent() {
                                 <GridTable
                                     headers={['Provider', 'Last known status']}
                                     rows={(data.suppliers.data ?? []).map((p) => [p.provider, p.state])}
+                                    empty={
+                                        data.local?.serviceObserved === false
+                                            ? 'Outside local coverage for this service.'
+                                            : 'No supplier activity observed in this time range.'
+                                    }
                                 />
+                            ) : data.suppliers.reason === 'identity_missing' ? (
+                                <p>Provider telemetry is unavailable.</p>
                             ) : (
-                                data.suppliers.reason === 'identity_missing' ? <p>Provider telemetry is unavailable.</p> : <Problem error={null} />
+                                <Problem error={null} />
                             )}
                         </div>
                     </div>
@@ -176,11 +229,11 @@ export function Alerts({ view }: { view: 'incidents' | 'rules' }) {
 }
 function AlertList({ view }: { view: 'incidents' | 'rules' }) {
     const opt = useWindow(),
-        q = useMonitor<{ rows: { name: string; state: string; severity?: string; time?: string }[]; total?: number }>(
-            view,
-            {},
-            opt.refresh,
-        );
+        q = useMonitor<{
+            rows: { name: string; state: string; severity?: string; time?: string }[];
+            total?: number;
+            partial?: boolean;
+        }>(view, {}, opt.refresh);
     return (
         <section className="console-page">
             <h1>{view === 'rules' ? 'Alert rules' : 'Alerts & Incidents'}</h1>
@@ -189,12 +242,29 @@ function AlertList({ view }: { view: 'incidents' | 'rules' }) {
                 <Problem error={q.error} />
             ) : q.data ? (
                 <>
+                    {q.data.local && (
+                        <>
+                            <LocalCoverage source={q.data.local} events={false} />
+                            <p>Checks run when this page refreshes. External notifications are off.</p>
+                            {q.data.partial && <p>Available history covers less than five minutes.</p>}
+                        </>
+                    )}
                     <GridTable
-                        headers={view === 'rules' ? ['Rule', 'State'] : ['Alert', 'State', 'Severity', 'Started']}
+                        headers={
+                            view === 'rules'
+                                ? ['Rule', 'State']
+                                : ['Alert', 'State', 'Severity', q.data.local ? 'Last observed' : 'Started']
+                        }
                         rows={q.data.rows.map((r) =>
                             view === 'rules' ? [r.name, r.state] : [r.name, r.state, r.severity, date(r.time)],
                         )}
-                        empty={view === 'rules' ? 'No alert rules configured.' : 'No active incidents.'}
+                        empty={
+                            view === 'rules'
+                                ? 'No alert rules configured.'
+                                : q.data.local
+                                  ? 'No local checks are currently firing.'
+                                  : 'No active incidents.'
+                        }
                     />
                     {(q.data.total ?? 0) > 100 && <p>Showing 100 of {q.data.total} alerts.</p>}
                 </>

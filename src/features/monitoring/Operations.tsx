@@ -2,7 +2,19 @@
 
 import { useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
-import { Controls, Gate, GridTable, Pager, Problem, date, number, panel, useMonitor, useWindow } from './Controls';
+import {
+    Controls,
+    Gate,
+    GridTable,
+    LocalCoverage,
+    Pager,
+    Problem,
+    date,
+    number,
+    panel,
+    useMonitor,
+    useWindow,
+} from './Controls';
 
 type Series = { name: string; target: string; points: [number, number][] };
 function Trend({ series, step }: { series: Series; step: number }) {
@@ -58,11 +70,16 @@ export function Infrastructure() {
 }
 function InfraContent() {
     const opt = useWindow(),
-        q = useMonitor<{ series: Series[]; end: number }>('infrastructure', { range: opt.range }, opt.refresh);
+        q = useMonitor<{ series: Series[]; end: number; step?: number }>(
+            'infrastructure',
+            { range: opt.range },
+            opt.refresh,
+        );
     const seconds: Record<string, number> = { '15m': 900, '1h': 3600, '6h': 21600, '24h': 86400 };
     return (
         <section className="console-page">
             <h1>Infrastructure</h1>
+            <LocalCoverage source={q.data?.local} events={false} />
             <Controls service={false} options={opt} onRefresh={() => void q.refetch()} />
             {q.isError ? (
                 <Problem error={q.error} />
@@ -73,7 +90,11 @@ function InfraContent() {
             ) : (
                 <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {q.data.series.map((s) => (
-                        <Trend key={s.name + s.target} series={s} step={Math.ceil(seconds[opt.range] / 90)} />
+                        <Trend
+                            key={s.name + s.target}
+                            series={s}
+                            step={q.data.step ?? Math.ceil(seconds[opt.range] / 90)}
+                        />
                     ))}
                 </div>
             )}
@@ -170,6 +191,7 @@ function JobContent() {
                     </div>
                     <div>
                         <h2 className="mb-2 font-semibold">Recorded attempts</h2>
+                        <LocalCoverage source={q.data.local} />
                         <label>
                             Time order{' '}
                             <select
@@ -201,7 +223,11 @@ function JobContent() {
                     )}
                     {q.data.limited && <p>Showing a window of 1,000 events. Narrow the time range for more detail.</p>}
                     <GridTable
-                        empty={q.data.attemptsAvailable === false ? 'Attempt history is unavailable from telemetry.' : 'No recorded attempts in this time range.'}
+                        empty={
+                            q.data.attemptsAvailable === false
+                                ? 'Attempt history is unavailable from telemetry.'
+                                : 'No recorded attempts in this time range.'
+                        }
                         headers={[
                             'Time',
                             'Task or webhook',
