@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/shared/components/ui/button';
+import { useTypedConfirmation } from '@/shared/components/TypedConfirmation';
 import { useSession } from '@/shared/auth/useSession';
 import { http } from '@/shared/lib/http';
 
@@ -26,6 +27,28 @@ type Refund = {
     providerReference: string | null;
     failureReason: string | null;
 };
+
+const refundActions = {
+    requested: ['Approve refund', 'Approval allows this refund to proceed to execution.'],
+    approved: ['Execute refund', 'This submits the approved refund to Stripe.'],
+    failed: ['Retry refund', 'This starts another attempt to return the money.'],
+    processing: ['Check attempt', 'Checking this processing attempt can resume the refund at Stripe.'],
+    pending: ['Check attempt', 'This checks the refund with Stripe and updates its recorded status.'],
+} as const;
+
+function RefundAction({ row, busy, onConfirm }: { row: Refund; busy: boolean; onConfirm: () => void }) {
+    const { confirm, dialog } = useTypedConfirmation();
+    if (row.status === 'complete' || !Object.hasOwn(refundActions, row.status)) return null;
+    const [title, consequence] = refundActions[row.status];
+    return <>
+        <Button size="sm" disabled={busy} onClick={() => confirm({
+            title, consequence, phrase: row.status === 'requested' ? 'APPROVE' : 'REFUND',
+            details: { Booking: row.bookingReference, Amount: `${row.currency} ${row.amount}`, Status: queues[row.status], Reason: row.reason },
+            onConfirm,
+        })}>{title}</Button>
+        {dialog}
+    </>;
+}
 
 export default function RefundsPage() {
     const { can, loading } = useSession();
@@ -102,27 +125,9 @@ export default function RefundsPage() {
                         <p>{row.reason}</p>
                         {row.providerReference && <p className="font-mono text-sm">{row.providerReference}</p>}
                         {row.failureReason && <p>{row.failureReason}</p>}
-                        {row.status === 'requested' && (
-                            <Button
-                                size="sm"
-                                disabled={action.isPending}
-                                onClick={() => action.mutate({ row, step: 'approve' })}
-                            >
-                                Approve refund
-                            </Button>
-                        )}
-                        {mayExecute && ['approved', 'failed', 'processing', 'pending'].includes(row.status) && (
-                            <Button
-                                size="sm"
-                                disabled={action.isPending}
-                                onClick={() => action.mutate({ row, step: 'execute' })}
-                            >
-                                {row.status === 'approved'
-                                    ? 'Execute refund'
-                                    : row.status === 'failed'
-                                      ? 'Retry refund'
-                                      : 'Check attempt'}
-                            </Button>
+                        {(row.status === 'requested' || mayExecute && row.status !== 'complete') && (
+                            <RefundAction key={`${row.status}-${row.attempt}`} row={row} busy={action.isPending}
+                                onConfirm={() => action.mutate({ row, step: row.status === 'requested' ? 'approve' : 'execute' })} />
                         )}
                     </li>
                 ))}

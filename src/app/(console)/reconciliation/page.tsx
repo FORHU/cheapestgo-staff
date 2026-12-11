@@ -128,8 +128,9 @@ export default function ReconciliationPage() {
                         )}
                     </section>
 
-                    {rebuilding && (
+                    {rebuilding && can('bookings.modify') && (
                         <RebuildPanel
+                            key={rebuilding}
                             paymentIntentId={rebuilding}
                             onClose={() => setRebuilding(null)}
                             onDone={reference => {

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Monitor } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { useTypedConfirmation } from '@/shared/components/TypedConfirmation';
 import { ApiError } from '@/shared/lib/http';
 import { useSession } from '@/shared/auth/useSession';
 import { customerKeys } from '@/features/customers/hooks/queries';
@@ -20,7 +21,7 @@ export function MemberAccess({ member, roles, onBack }: { member: StaffMember; r
     const client = useQueryClient();
     const self = user?.id === member.id;
     const [role, setRole] = useState(member.role);
-    const [confirmStatus, setConfirmStatus] = useState(false);
+    const { confirm, dialog } = useTypedConfirmation();
     const [notice, setNotice] = useState('');
     const refresh = () => Promise.all([
         client.invalidateQueries({ queryKey: staffKeys.list() }),
@@ -34,7 +35,6 @@ export function MemberAccess({ member, roles, onBack }: { member: StaffMember; r
         mutationFn: (suspend: boolean) => setSuspended(member.id, suspend),
         onSuccess: async (_, suspended) => {
             setNotice(suspended ? 'Account suspended.' : 'Account reactivated.');
-            setConfirmStatus(false);
             if (self && suspended) await client.invalidateQueries({ queryKey: ['session'] });
             await refresh();
         },
@@ -55,7 +55,14 @@ export function MemberAccess({ member, roles, onBack }: { member: StaffMember; r
                 {self ? <p className="text-sm text-muted-foreground">Another administrator must change your role.</p>
                     : can('staff.manage') && <form className="flex flex-wrap items-end gap-2" onSubmit={e => {
                         e.preventDefault();
-                        if (!busy && role !== member.role && Object.hasOwn(accountRoles, role)) updateRole.mutate(role as StaffRole | 'user');
+                        if (busy || role === member.role || !Object.hasOwn(accountRoles, role)) return;
+                        const next = role as StaffRole | 'user';
+                        confirm({
+                            title: 'Change role', phrase: 'CHANGE ROLE',
+                            consequence: 'This changes account permissions and requires a new sign-in.',
+                            details: { Email: member.email, 'Current role': roleName(member.role), 'New role': roleName(next) },
+                            onConfirm: () => updateRole.mutate(next),
+                        });
                     }}>
                         <select aria-label="New role" className="staff-field" value={role} disabled={busy}
                             onChange={e => { setRole(e.target.value); updateRole.reset(); setNotice(''); }}>
@@ -69,35 +76,50 @@ export function MemberAccess({ member, roles, onBack }: { member: StaffMember; r
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
                 <div><h3 className="text-sm font-semibold">Account status</h3><p className={member.isBanned ? 'text-sm text-destructive' : 'text-sm text-positive'}>{member.isBanned ? 'Suspended' : 'Active'}</p></div>
-                {staff && can('users.manage') && (confirmStatus
-                    ? <div className="space-y-2">
-                        <p className="text-sm">{member.isBanned ? 'Allow this member to sign in again?'
-                            : self ? 'Suspend your own account and sign yourself out?' : 'Suspend this member and block their access?'}</p>
-                        <div className="flex gap-2">
-                            <Button variant={member.isBanned ? 'default' : 'destructive'} disabled={busy} onClick={() => status.mutate(!member.isBanned)}>
-                                {status.isPending ? 'Saving…' : member.isBanned ? 'Confirm reactivation' : 'Confirm suspension'}
-                            </Button>
-                            <Button variant="ghost" disabled={busy} onClick={() => { setConfirmStatus(false); status.reset(); }}>Cancel</Button>
-                        </div>
-                    </div>
-                    : <Button variant="outline" disabled={busy} onClick={() => { setConfirmStatus(true); setNotice(''); }}>{member.isBanned ? 'Reactivate account' : 'Suspend account'}</Button>)}
+                {staff && can('users.manage') && <Button variant="outline" disabled={busy} onClick={() => {
+                    const suspend = !member.isBanned;
+                    setNotice('');
+                    confirm({
+                        title: suspend ? 'Suspend account' : 'Reactivate account',
+                        phrase: suspend ? 'SUSPEND' : 'REACTIVATE',
+                        consequence: !suspend ? 'This allows the member to sign in again.'
+                            : self ? 'You are suspending your own account. You will be signed out and lose access.'
+                                : 'This blocks the member from signing in and ends their access.',
+                        details: { Email: member.email },
+                        onConfirm: () => status.mutate(suspend),
+                    });
+                }}>{member.isBanned ? 'Reactivate account' : 'Suspend account'}</Button>}
                 {status.isError && <p role="alert" className="w-full text-sm text-destructive">{failure(status.error)}</p>}
             </div>
         </section>
-        {staff && can('staff.manage') && <MemberSessions id={member.id} self={self} />}
+        {staff && can('staff.manage') && <MemberSessions member={member} self={self} />}
+        {!staff && can('users.manage') && <section aria-labelledby="danger-title" className="space-y-3 rounded-xl border border-destructive/40 p-4 sm:p-6">
+            <h2 id="danger-title" className="section-title">Danger Zone</h2>
+            <p className="text-sm">Preview only. No account or booking data will be deleted.</p>
+            <Button variant="outline" onClick={() => {
+                setNotice('');
+                confirm({
+                    title: 'Preview permanent deletion', phrase: 'DELETE',
+                    consequence: 'Preview only. No account or booking data will be deleted.',
+                    details: { Customer: member.email },
+                    onConfirm: () => setNotice('Preview complete. No data was deleted.'),
+                });
+            }}>Permanently Delete User (preview)</Button>
+        </section>}
+        {dialog}
     </div>;
 }
 
-function MemberSessions({ id, self }: { id: string; self: boolean }) {
+function MemberSessions({ member, self }: { member: StaffMember; self: boolean }) {
+    const id = member.id;
     const client = useQueryClient();
     const key = [...staffKeys.all, 'sessions', id];
     const sessions = useQuery({ queryKey: key, queryFn: ({ signal }) => listSessions(id, signal), staleTime: 0 });
-    const [selected, setSelected] = useState<string | null>(null);
+    const { confirm, dialog } = useTypedConfirmation();
     const revoke = useMutation({
         mutationFn: (sessionId: string) => endSession(id, sessionId),
         onSettled: async (_, error) => {
             if (!error || (error instanceof ApiError && error.status === 404)) {
-                setSelected(null);
                 await client.invalidateQueries({ queryKey: key });
                 if (self) await client.invalidateQueries({ queryKey: ['session'] });
             }
@@ -114,14 +136,19 @@ function MemberSessions({ id, self }: { id: string; self: boolean }) {
                     <p className="text-sm font-medium break-words">{s.user_agent || 'Unknown device'}</p>
                     <p className="text-xs text-muted-foreground">Started {new Date(s.created_at).toLocaleString()} · Expires {new Date(s.expires_at).toLocaleString()}</p>
                 </div>
-                {selected === s.id ? <div className="space-y-2">
-                    <p className="text-sm">Sign this device out?</p>
-                    <div className="flex gap-2"><Button size="sm" variant="destructive" disabled={revoke.isPending} onClick={() => revoke.mutate(s.id)}>
-                        {revoke.isPending ? 'Ending…' : 'Confirm sign-out'}</Button>
-                        <Button size="sm" variant="ghost" disabled={revoke.isPending} onClick={() => { revoke.reset(); setSelected(null); }}>Cancel</Button></div>
-                </div> : <Button size="sm" variant="outline" disabled={revoke.isPending} onClick={() => { revoke.reset(); setSelected(s.id); }}>End session</Button>}
+                <Button size="sm" variant="outline" disabled={revoke.isPending} onClick={() => {
+                    revoke.reset();
+                    confirm({
+                        title: 'End session', phrase: 'SIGN OUT',
+                        consequence: 'The member will need to sign in again on this device.',
+                        details: { Email: member.email, Device: s.user_agent || 'Unknown device',
+                            Started: new Date(s.created_at).toLocaleString(), Expires: new Date(s.expires_at).toLocaleString() },
+                        onConfirm: () => revoke.mutate(s.id),
+                    });
+                }}>End session</Button>
             </li>)}</ul> : <p className="p-4 text-sm text-muted-foreground sm:px-6">No active sessions.</p>)}
         {revoke.isError && <p role="alert" className="p-4 text-sm text-destructive">{failure(revoke.error)}</p>}
         {revoke.isSuccess && <p role="status" className="p-4 text-sm text-positive">Session ended.</p>}
+        {dialog}
     </section>;
 }
