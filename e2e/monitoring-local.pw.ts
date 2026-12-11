@@ -59,6 +59,11 @@ test('standalone monitoring shows retained requests, their API spans, and the re
                             succeeded: 4,
                             failed: 1,
                             errorRate: 20,
+                            p95: 240,
+                            timeline: [
+                                { from: end - 60000, to: end - 30000, coverage: 'none', succeeded: 0, failed: 0 },
+                                { from: end - 30000, to: end, coverage: 'partial', succeeded: 4, failed: 1 },
+                            ],
                             observed: now,
                         },
                     },
@@ -92,11 +97,19 @@ test('standalone monitoring shows retained requests, their API spans, and the re
     await page.goto('/monitoring/overview');
     await expect(page.getByText('API responding · database ready')).toBeVisible();
     await expect(page.getByText('Process memory · 65 MiB')).toBeVisible();
+    await expect(page.getByText('95% of measured requests finished in about 240 ms or less.')).toBeVisible();
+    const intervals = page.getByRole('group', { name: 'Traffic intervals' }).getByRole('button');
+    await intervals.first().click();
+    await expect(page.getByText(/· No retained history$/)).toBeVisible();
+    await intervals.last().focus();
+    await expect(page.getByText(/failed · Partial history$/)).toBeVisible();
     await page.getByLabel('Request service').selectOption('airanggo-web');
     await expect(page.getByText('Request traffic is outside local coverage for this service.')).toBeVisible();
     await page.getByLabel('Request service').selectOption('all');
     await page.getByRole('link', { name: 'Investigate failed requests' }).click();
-    await expect(page.getByRole('cell', { name: '503', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '503 · Service unavailable', exact: true })).toBeVisible();
+    await page.getByText('Details', { exact: true }).filter({ visible: true }).last().click();
+    await expect(page.getByRole('definition').filter({ hasText: '503 · Service unavailable' })).toBeVisible();
     await page.getByRole('link', { name: 'View trace' }).first().click();
     await expect(page.getByText('The span covers the request handled by this API instance.')).toBeVisible();
     await page.getByRole('link', { name: 'View correlated logs' }).click();

@@ -113,6 +113,7 @@ type Attempt = {
     requestId: string | null;
 };
 type JobsResponse = {
+    pageSize?: number;
     attemptsAvailable?: boolean;
     jobs: { schedule: string; endpoint: string; last: Last | null; expected: string | null }[];
     attempts: Attempt[];
@@ -132,12 +133,13 @@ export function Jobs() {
 function JobContent() {
     const opt = useWindow(),
         [page, setPage] = useState(1),
+        [size, setSize] = useState(25),
         [end, setEnd] = useState(''),
         [delivery, setDelivery] = useState(''),
         [sort, setSort] = useState('newest');
     const q = useMonitor<JobsResponse>(
         'jobs',
-        { range: opt.range, page: String(page), end, delivery, sort },
+        { range: opt.range, page: String(page), pageSize: size === 25 ? '' : String(size), end, delivery, sort },
         end ? 0 : opt.refresh,
     );
     const reset = () => {
@@ -259,8 +261,11 @@ function JobContent() {
                     />
                     <Pager
                         page={page}
-                        more={page * 25 < q.data.total}
-                        onPage={(p) => {
+                        total={q.data.total}
+                        count={q.data.attempts.length}
+                        pageSize={q.data.pageSize}
+                        onPage={(p, nextSize) => {
+                            setSize(nextSize);
                             opt.setRefresh(0);
                             setPage(p);
                             setEnd(String(q.data.end));

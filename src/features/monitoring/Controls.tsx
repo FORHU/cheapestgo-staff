@@ -205,16 +205,69 @@ export function GridTable({
         </div>
     );
 }
-export function Pager({ page, more, onPage }: { page: number; more: boolean; onPage: (n: number) => void }) {
+export function Pager({
+    page,
+    pageSize,
+    count,
+    total,
+    more,
+    onPage,
+}: {
+    page: number;
+    pageSize?: number;
+    count: number;
+    total?: number;
+    more?: boolean;
+    onPage: (n: number, size: number) => void;
+}) {
+    const size = pageSize ?? 25;
+    const first = (page - 1) * size + 1;
+    const pages = total === undefined ? undefined : Math.max(1, Math.ceil(total / size));
     return (
-        <div className="flex items-center gap-3 text-sm">
-            <Button variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        <nav aria-label="Results pagination" className="flex flex-wrap items-center gap-2 text-sm">
+            <span aria-live="polite" className="mr-auto tabular-nums text-muted-foreground">
+                {count
+                    ? `Rows ${number(first)}–${number(first + count - 1)}${total === undefined ? '' : ' of ' + number(total)}`
+                    : 'No rows on this page'}
+            </span>
+            {pageSize !== undefined && (
+                <label>
+                    Rows per page{' '}
+                    <select className="staff-field" value={size} onChange={(e) => onPage(1, Number(e.target.value))}>
+                        {[10, 25, 50].map((n) => (
+                            <option key={n}>{n}</option>
+                        ))}
+                    </select>
+                </label>
+            )}
+            <Button variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1, size)}>
                 Previous
             </Button>
-            Page {page}
-            <Button variant="outline" disabled={!more} onClick={() => onPage(page + 1)}>
+            {pages !== undefined && pages > 1 ? (
+                <label>
+                    Page{' '}
+                    <select
+                        aria-label="Jump to page"
+                        className="staff-field"
+                        value={page}
+                        onChange={(e) => onPage(Number(e.target.value), size)}
+                    >
+                        {Array.from({ length: Math.max(page, pages) }, (_, i) => (
+                            <option key={i + 1}>{i + 1}</option>
+                        ))}
+                    </select>{' '}
+                    of {pages}
+                </label>
+            ) : (
+                <span>Page {page}</span>
+            )}
+            <Button
+                variant="outline"
+                disabled={!(more ?? (pages !== undefined && page < pages))}
+                onClick={() => onPage(page + 1, size)}
+            >
                 Next
             </Button>
-        </div>
+        </nav>
     );
 }
