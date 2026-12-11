@@ -136,7 +136,9 @@ export function RefreshControls({
 }
 export function Problem({ error }: { error: unknown }) {
     const message =
-        error instanceof ApiError && [401, 403].includes(error.status)
+        error instanceof ApiError && error.code === 'MONITORING_IDENTITY_MISSING'
+            ? 'Telemetry is disconnected. Operations needs to connect the private monitoring reader and install the API client certificate.'
+            : error instanceof ApiError && [401, 403].includes(error.status)
             ? 'Access to this monitoring screen was refused.'
             : 'Monitoring is unavailable. Refresh to try again.';
     return (
