@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+
+test('operators can open all eight read-only sections and preview the selected email', async ({ page, baseURL }) => {
+    await page.context().addCookies([{ name: 'access_token', value: 'fixture', url: baseURL! }]);
+    const calls = [{ provider: 'travelgatex', created_at: null, response_status: 429, duration_ms: 35 }];
+    const responses: Record<string, { json: object; visible: string }> = {
+        reviews: {
+            json: { rows: [{ id: '17', hotel_id: 'property-37', headline: 'Quiet room' }], next: null },
+            visible: 'Quiet room',
+        },
+        suppliers: { json: { calls }, visible: '35 ms' },
+        travelgatex: { json: { configured: true, context: 'SupplierContext', calls }, visible: 'SupplierContext' },
+        duffel: {
+            json: { configured: true, balances: [{ currency: 'EUR', available: 120 }], calls: [] },
+            visible: 'EUR',
+        },
+        mobile: {
+            json: { versions: [{ platform: 'ios', version: '1.8.2', devices: 2, last: null }] },
+            visible: '1.8.2',
+        },
+        communication: {
+            json: {
+                html: '<html><head></head><body>Sample booking</body></html>',
+                transport: 'smtp',
+                configured: true,
+            },
+            visible: 'Template preview with sample booking details',
+        },
+        crons: {
+            json: { jobs: [{ endpoint: '/api/v2/cron/check', schedule: '0 * * * *', last: null }] },
+            visible: '/api/v2/cron/check',
+        },
+        settings: {
+            json: { brand: 'Operator test brand', sender: 'sender@example.test', maintenance: true },
+            visible: 'Operator test brand',
+        },
+    };
+    await page.route('**/api/v2/auth/me', (route) =>
+        route.fulfill({
+            json: {
+                user: {
+                    id: 'operator',
+                    role: 'admin',
+                    permissions: ['suppliers.view', 'suppliers.manage', 'system_settings.manage'],
+                },
+            },
+        }),
+    );
+    await page.route('**/api/v2/admin/operations/**', (route) => {
+        expect(route.request().method()).toBe('GET');
+        return route.fulfill({ json: responses[new URL(route.request().url()).pathname.split('/').pop()!].json });
+    });
+    for (const [slug, view] of Object.entries(responses)) {
+        await page.goto('/' + slug);
+        await expect(page.getByText(view.visible, { exact: slug !== 'travelgatex' })).toBeVisible();
+        if (slug === 'communication') {
+            await page.getByLabel('Language').selectOption('ko');
+            await expect(page.frameLocator('iframe').getByText('Sample booking')).toBeVisible();
+        }
+    }
+});

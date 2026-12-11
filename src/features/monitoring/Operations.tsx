@@ -92,6 +92,7 @@ type Attempt = {
     requestId: string | null;
 };
 type JobsResponse = {
+    attemptsAvailable?: boolean;
     jobs: { schedule: string; endpoint: string; last: Last | null; expected: string | null }[];
     attempts: Attempt[];
     total: number;
@@ -200,6 +201,7 @@ function JobContent() {
                     )}
                     {q.data.limited && <p>Showing a window of 1,000 events. Narrow the time range for more detail.</p>}
                     <GridTable
+                        empty={q.data.attemptsAvailable === false ? 'Attempt history is unavailable from telemetry.' : 'No recorded attempts in this time range.'}
                         headers={[
                             'Time',
                             'Task or webhook',

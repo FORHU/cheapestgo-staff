@@ -5,7 +5,7 @@ import { useSession } from '@/shared/auth/useSession';
 import { Controls, Gate, GridTable, Problem, RefreshControls, date, number, panel, useMonitor, useWindow } from './Controls';
 import { diagnosticsSections } from './diagnostics-sections';
 
-type Source<T> = { available: boolean; data: T | null };
+type Source<T> = { available: boolean; data: T | null; reason?: string };
 type Traffic = {
     total: number;
     succeeded: number;
@@ -18,6 +18,7 @@ type Traffic = {
     availability: { status: number; observed: string } | null;
 };
 type Summary = {
+    databaseReadyNow?: boolean;
     traffic: Source<Traffic>;
     host: Source<Record<string, number | null>>;
     alerts: Source<number>;
@@ -31,7 +32,7 @@ export function health(data: Summary) {
         probe = traffic?.availability;
     if (
         (data.alerts.data ?? 0) > 0 ||
-        host?.['Database availability'] === 0 ||
+        (host?.['Database availability'] === 0 || data.databaseReadyNow === false) ||
         (probe && !stale(probe.observed) && probe.status >= 400) ||
         data.suppliers.data?.some((p) => p.state === 'Failing')
     )
@@ -86,11 +87,14 @@ function OverviewContent() {
                             {state}
                         </p>
                         <p className="text-sm">Latest request · {date(t?.observed)}</p>
+                        {data.traffic.reason === 'identity_missing' && (
+                            <p>The API has no monitoring client certificate. Operations needs to connect the private monitoring reader to collect traffic, traces and alerts.</p>
+                        )}
                     </div>
                     <div>
                         <h2 className="mb-2 font-semibold">Request traffic</h2>
                         {!data.traffic.available ? (
-                            <Problem error={null} />
+                            data.traffic.reason === 'identity_missing' ? <p>Traffic history is unavailable.</p> : <Problem error={null} />
                         ) : (
                             <>
                                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -125,6 +129,7 @@ function OverviewContent() {
                                       : 'Unavailable'}
                             </p>
                             <p>Active incidents · {data.alerts.available ? number(data.alerts.data) : 'Unavailable'}</p>
+                            {data.databaseReadyNow !== undefined && <p>Database readiness now · {data.databaseReadyNow ? 'Available' : 'Unavailable'}</p>}
                             {data.host.available ? (
                                 <>
                                     <p>
@@ -142,7 +147,7 @@ function OverviewContent() {
                                     ))}
                                 </>
                             ) : (
-                                <Problem error={null} />
+                                data.host.reason === 'identity_missing' ? <p>Host metrics are unavailable.</p> : <Problem error={null} />
                             )}
                         </div>
                         <div className={panel}>
@@ -153,7 +158,7 @@ function OverviewContent() {
                                     rows={(data.suppliers.data ?? []).map((p) => [p.provider, p.state])}
                                 />
                             ) : (
-                                <Problem error={null} />
+                                data.suppliers.reason === 'identity_missing' ? <p>Provider telemetry is unavailable.</p> : <Problem error={null} />
                             )}
                         </div>
                     </div>

@@ -1,0 +1,317 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ApiError, http } from '@/shared/lib/http';
+import { useSession } from '@/shared/auth/useSession';
+import { sectionFor } from '@/shared/nav/sections';
+import { Button } from '@/shared/components/ui/button';
+import { Gate, GridTable, date } from '@/features/monitoring/Controls';
+
+type Call = { provider: string; response_status: number | null; duration_ms: number; created_at: string | null };
+type Review = {
+    id: string;
+    hotel_id: string;
+    score: string | null;
+    review_date: string | null;
+    headline: string | null;
+    pros: string | null;
+    cons: string | null;
+};
+type Job = {
+    endpoint: string;
+    schedule: string;
+    last: { last_run: string; last_success: string | null; status: number; duration_ms: number } | null;
+};
+type Screens = {
+    reviews: { rows: Review[]; next: string | null };
+    suppliers: { calls: Call[] };
+    travelgatex: { calls: Call[]; configured: boolean; context: string };
+    duffel: { calls: Call[]; configured: boolean; balances: { currency: string; available: number }[] | null };
+    mobile: { versions: { platform: string | null; version: string | null; devices: number; last: string | null }[] };
+    communication: { transport: string; configured: boolean; html: string };
+    crons: { jobs: Job[] };
+    settings: {
+        brand: string;
+        sender: string;
+        maintenance: boolean;
+        supplierStatus: string | null;
+        checked: string | null;
+    };
+};
+export type OperationsSlug = keyof Screens;
+
+function Read<K extends OperationsSlug>({
+    view,
+    query = '',
+    children,
+}: {
+    view: K;
+    query?: string;
+    children: (data: Screens[K]) => ReactNode;
+}) {
+    const { user } = useSession();
+    const result = useQuery({
+        queryKey: ['operations', user?.id, view, query],
+        enabled: !!user,
+        retry: false,
+        gcTime: 0,
+        queryFn: ({ signal }) => http.get<Screens[K]>(`/admin/operations/${view}${query}`, signal, 'no-store'),
+    });
+    return (
+        <>
+            <Button variant="outline" disabled={result.isFetching} onClick={() => void result.refetch()}>
+                Refresh
+            </Button>
+            {result.isError ? (
+                <p role="alert">
+                    {result.error instanceof ApiError && [401, 403].includes(result.error.status)
+                        ? 'Access to this section was refused.'
+                        : 'This data source is unavailable. Refresh to try again.'}
+                </p>
+            ) : result.data ? (
+                children(result.data)
+            ) : (
+                <p role="status">Loading…</p>
+            )}
+        </>
+    );
+}
+
+function Calls({ rows }: { rows: Call[] }) {
+    return (
+        <div>
+            <h2 className="mb-2 font-semibold">Latest recorded supplier calls (up to 50)</h2>
+            <GridTable
+                headers={['Observed', 'Supplier', 'HTTP status', 'Duration']}
+                rows={rows.map((r) => [
+                    date(r.created_at),
+                    r.provider,
+                    r.response_status ?? 'Unknown',
+                    r.duration_ms + ' ms',
+                ])}
+                empty="No supplier calls have been recorded."
+            />
+        </div>
+    );
+}
+
+function Reviews() {
+    const [cursors, setCursors] = useState<string[]>([]);
+    const cursor = cursors[cursors.length - 1];
+    return (
+        <Read view="reviews" query={cursor ? '?before=' + encodeURIComponent(cursor) : ''}>
+            {(data) => (
+                <>
+                    <GridTable
+                        headers={[
+                            'Hotel ID',
+                            'Review date',
+                            'Score',
+                            'Headline',
+                            'Positive feedback',
+                            'Negative feedback',
+                        ]}
+                        rows={data.rows.map((r) => [r.hotel_id, r.review_date, r.score, r.headline, r.pros, r.cons])}
+                        empty="No supplier reviews have been synced."
+                    />
+                    <div className="flex gap-3">
+                        <Button
+                            variant="outline"
+                            disabled={!cursors.length}
+                            onClick={() => setCursors(cursors.slice(0, -1))}
+                        >
+                            Previous
+                        </Button>
+                        <Button
+                            variant="outline"
+                            disabled={!data.next}
+                            onClick={() => data.next && setCursors([...cursors, data.next])}
+                        >
+                            Next
+                        </Button>
+                    </div>
+                </>
+            )}
+        </Read>
+    );
+}
+
+function Communication() {
+    const [template, setTemplate] = useState('hotel-confirmation'),
+        [locale, setLocale] = useState('en');
+    return (
+        <>
+            <div className="flex flex-wrap gap-3">
+                <label>
+                    Template
+                    <select
+                        className="staff-field block"
+                        value={template}
+                        onChange={(e) => setTemplate(e.target.value)}
+                    >
+                        <option value="hotel-confirmation">Hotel confirmation</option>
+                        <option value="hotel-cancellation">Hotel cancellation</option>
+                        <option value="flight-confirmation">Flight confirmation</option>
+                    </select>
+                </label>
+                {template !== 'flight-confirmation' && (
+                    <label>
+                        Language
+                        <select
+                            className="staff-field block"
+                            value={locale}
+                            onChange={(e) => setLocale(e.target.value)}
+                        >
+                            <option value="en">English</option>
+                            <option value="ko">한국어</option>
+                            <option value="ja">日本語</option>
+                            <option value="zh">中文</option>
+                        </select>
+                    </label>
+                )}
+            </div>
+            <Read
+                view="communication"
+                query={`?template=${template}&locale=${template === 'flight-confirmation' ? 'en' : locale}`}
+            >
+                {(data) => (
+                    <>
+                        <p>
+                            Delivery transport · {data.transport} · {data.configured ? 'Configured' : 'Unconfigured'}
+                        </p>
+                        <p>Template preview with sample booking details</p>
+                        <iframe
+                            title="Booking email preview"
+                            sandbox=""
+                            referrerPolicy="no-referrer"
+                            className="h-[65vh] w-full rounded border bg-white"
+                            srcDoc={data.html.replace(
+                                /<head[^>]*>/i,
+                                (head) =>
+                                    head +
+                                    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">`,
+                            )}
+                        />
+                    </>
+                )}
+            </Read>
+        </>
+    );
+}
+
+const screens: Record<OperationsSlug, () => ReactNode> = {
+    reviews: Reviews,
+    suppliers: () => <Read view="suppliers">{(data) => <Calls rows={data.calls} />}</Read>,
+    travelgatex: () => (
+        <Read view="travelgatex">
+            {(data) => (
+                <>
+                    <p>
+                        API credentials · {data.configured ? 'Configured' : 'Unconfigured'} · Context · {data.context}
+                    </p>
+                    <Calls rows={data.calls} />
+                </>
+            )}
+        </Read>
+    ),
+    duffel: () => (
+        <Read view="duffel">
+            {(data) => (
+                <>
+                    <h2 className="font-semibold">Available balance</h2>
+                    {data.balances ? (
+                        <GridTable
+                            headers={['Currency', 'Available']}
+                            rows={data.balances.map((b) => [b.currency, b.available])}
+                            empty="Duffel returned no balances."
+                        />
+                    ) : (
+                        <p>
+                            {data.configured
+                                ? 'Duffel balance is unavailable.'
+                                : 'Duffel credentials are unconfigured.'}
+                        </p>
+                    )}
+                    <Calls rows={data.calls} />
+                </>
+            )}
+        </Read>
+    ),
+    mobile: () => (
+        <Read view="mobile">
+            {(data) => (
+                <>
+                    <a className="text-primary underline" href="https://github.com/FORHU/cheapest-go-mobile/releases">
+                        Mobile releases and changelog
+                    </a>
+                    <h2 className="font-semibold">Versions reported by registered devices</h2>
+                    <GridTable
+                        headers={['Platform', 'App version', 'Devices', 'Last registered or updated']}
+                        rows={data.versions.map((v) => [
+                            v.platform,
+                            v.version ?? 'Unreported',
+                            v.devices,
+                            date(v.last),
+                        ])}
+                        empty="No devices registered."
+                    />
+                </>
+            )}
+        </Read>
+    ),
+    communication: Communication,
+    crons: () => (
+        <Read view="crons">
+            {(data) => (
+                <GridTable
+                    headers={[
+                        'Scheduled task',
+                        'Schedule (UTC)',
+                        'Last run',
+                        'HTTP status',
+                        'Duration',
+                        'Last success',
+                    ]}
+                    rows={data.jobs.map((j) => [
+                        j.endpoint,
+                        j.schedule,
+                        j.last ? date(j.last.last_run) : 'No recorded run',
+                        j.last?.status,
+                        j.last && j.last.duration_ms + ' ms',
+                        date(j.last?.last_success),
+                    ])}
+                />
+            )}
+        </Read>
+    ),
+    settings: () => (
+        <Read view="settings">
+            {(data) => (
+                <GridTable
+                    headers={['Setting', 'Current value']}
+                    rows={[
+                        ['Active brand', data.brand],
+                        ['Email sender', data.sender],
+                        ['Stays maintenance', data.maintenance ? 'On' : 'Off'],
+                        ['Recorded stays supplier status', data.supplierStatus ?? 'No observation'],
+                        ['Supplier last checked', date(data.checked)],
+                    ]}
+                />
+            )}
+        </Read>
+    ),
+};
+
+export function OperationsPage({ slug }: { slug: OperationsSlug }) {
+    const section = sectionFor(slug)!;
+    const Content = screens[slug];
+    return (
+        <Gate needs={section.needs}>
+            <section className="console-page">
+                <h1>{section.label}</h1>
+                <Content />
+            </section>
+        </Gate>
+    );
+}

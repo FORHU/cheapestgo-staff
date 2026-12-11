@@ -64,15 +64,15 @@ export const NAV: SectionGroup[] = [
             { slug: 'deals',        label: 'Deals',        needs: 'suppliers.view', blurb: 'Curated offers the landing pages read.', built: true },
             { slug: 'destinations', label: 'Destinations', needs: 'suppliers.view', blurb: 'The places we present, and their content.', built: true },
             { slug: 'golf',         label: 'Golf',         needs: 'bookings.view',  blurb: 'Courses, tee times and their bookings.', built: true },
-            { slug: 'reviews',      label: 'Reviews',      needs: 'suppliers.view', blurb: 'What guests said, as the supplier sends it.', built: false },
+            { slug: 'reviews',      label: 'Reviews',      needs: 'suppliers.view', blurb: 'What guests said, as the supplier sends it.', built: true },
         ],
     },
     {
         label: 'Suppliers',
         sections: [
-            { slug: 'suppliers',   label: 'Health',      needs: 'suppliers.view',   blurb: 'Whether each supplier is answering, and how fast.', built: false },
-            { slug: 'travelgatex', label: 'TravelgateX', needs: 'suppliers.manage', blurb: 'Hotel supply: credentials, context, and what it returns.', built: false },
-            { slug: 'duffel',      label: 'Duffel',      needs: 'suppliers.manage', blurb: 'Flight supply, including the balance that stops sales.', built: false },
+            { slug: 'suppliers',   label: 'Health',      needs: 'suppliers.view',   blurb: 'Whether each supplier is answering, and how fast.', built: true },
+            { slug: 'travelgatex', label: 'TravelgateX', needs: 'suppliers.manage', blurb: 'Hotel supply: credentials, context, and what it returns.', built: true },
+            { slug: 'duffel',      label: 'Duffel',      needs: 'suppliers.manage', blurb: 'Flight supply, including the balance that stops sales.', built: true },
         ],
     },
     {
@@ -95,10 +95,10 @@ export const NAV: SectionGroup[] = [
         label: 'Platform',
         sections: [
             { slug: 'audit',         label: 'Audit log',      needs: 'audit_logs.view',        blurb: 'Who did what, including the attempts that were refused.', built: true },
-            { slug: 'mobile',        label: 'Mobile',         needs: 'system_settings.manage', blurb: 'Release state and what each build shipped with.', built: false },
-            { slug: 'communication', label: 'Communication',  needs: 'system_settings.manage', blurb: 'Email and notification templates.', built: false },
-            { slug: 'crons',         label: 'Scheduled work', needs: 'system_settings.manage', blurb: 'What runs, when it last ran, and what it said.', built: false },
-            { slug: 'settings',      label: 'Settings',       needs: 'system_settings.manage', blurb: 'Branding and configuration, per brand.', built: false },
+            { slug: 'mobile',        label: 'Mobile',         needs: 'system_settings.manage', blurb: 'Release state and what each build shipped with.', built: true },
+            { slug: 'communication', label: 'Communication',  needs: 'system_settings.manage', blurb: 'Email and notification templates.', built: true },
+            { slug: 'crons',         label: 'Scheduled work', needs: 'system_settings.manage', blurb: 'What runs, when it last ran, and what it said.', built: true },
+            { slug: 'settings',      label: 'Settings',       needs: 'system_settings.manage', blurb: 'Branding and configuration, per brand.', built: true },
         ],
     },
 ];
