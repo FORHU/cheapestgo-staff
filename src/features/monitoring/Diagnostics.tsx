@@ -4,7 +4,19 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState, Suspense } from 'react';
 import { Button } from '@/shared/components/ui/button';
-import { Controls, Gate, GridTable, Pager, Problem, date, number, panel, useMonitor, useWindow } from './Controls';
+import {
+    Controls,
+    Gate,
+    GridTable,
+    LocalCoverage,
+    Pager,
+    Problem,
+    date,
+    number,
+    panel,
+    useMonitor,
+    useWindow,
+} from './Controls';
 
 type View = 'apis' | 'integrations' | 'logs' | 'errors';
 const titles = { apis: 'APIs', integrations: 'Integrations', logs: 'Logs', errors: 'Errors' };
@@ -181,6 +193,7 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                 <p>Loading events…</p>
             ) : (
                 <>
+                    <LocalCoverage source={query.data.local} />
                     {query.data.limited && (
                         <p className="text-amber-500">
                             Showing a window of 1,000 matching events. Narrow the time range for other events.
@@ -260,11 +273,12 @@ function Errors() {
         [page, setPage] = useState(1),
         [end, setEnd] = useState(''),
         [sort, setSort] = useState('newest');
-    const q = useMonitor<{ rows: Group[]; hasMore: boolean; end: number }>(
-        'errors',
-        { range: opt.range, service: opt.service, page: String(page), sort, end },
-        end ? 0 : opt.refresh,
-    );
+    const q = useMonitor<{
+        rows: Group[];
+        hasMore: boolean;
+        end: number;
+        recentErrors?: (Pick<Group, 'operation' | 'kind' | 'last'> & { count: number })[];
+    }>('errors', { range: opt.range, service: opt.service, page: String(page), sort, end }, end ? 0 : opt.refresh);
     const reset = () => {
         setEnd('');
         setPage(1);
@@ -297,6 +311,17 @@ function Errors() {
                 <Problem error={q.error} />
             ) : q.data ? (
                 <>
+                    {q.data.local && <LocalCoverage source={q.data.local} />}
+                    {q.data.recentErrors && (
+                        <>
+                            <h2 className="font-semibold">Recent server errors on this instance</h2>
+                            <GridTable
+                                headers={['Operation', 'Error', 'Observed count', 'Last seen']}
+                                rows={q.data.recentErrors.map((e) => [e.operation, e.kind, e.count, date(e.last)])}
+                            />
+                        </>
+                    )}
+                    {q.data.local && <h2 className="font-semibold">Stored error groups</h2>}
                     <GridTable
                         headers={['Category', 'Operation', 'Error', 'Lifetime occurrences', 'First seen', 'Last seen']}
                         rows={q.data.rows.map((r) => [
@@ -365,6 +390,7 @@ function Integrations() {
                 <Problem error={q.error} />
             ) : q.data ? (
                 <>
+                    <LocalCoverage source={q.data.local} />
                     {!q.data.statusAvailable && <p role="alert">Provider status is unavailable.</p>}
                     <GridTable
                         headers={[
@@ -448,6 +474,8 @@ function TraceContent({ id }: { id: string }) {
     return (
         <section className="console-page">
             <h1>Request trace</h1>
+            <LocalCoverage source={q.data?.local} />
+            {q.data?.local && <p className="text-sm">The span covers the request handled by this API instance.</p>}
             <div className={panel}>
                 <p className="break-all font-mono">{id}</p>
                 <Link className={link} href={`/monitoring/logs?${search}`}>
