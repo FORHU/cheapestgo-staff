@@ -10,14 +10,21 @@ const message = { id: 'message', sender: 'guest', body: 'When is check-in?', cre
 test('private drafts stay separate and another agent sees saved notes without a stream event', async ({ browser, page, baseURL }) => {
     const notes: { id: string; authorName: string; body: string; createdAt: string }[] = [];
     const writes: string[] = [];
+    const reports: unknown[] = [];
+    let failedSaveId: string | undefined;
     let failNextSave = true;
 
     async function openThread(desk: Page, user: string) {
         await desk.context().addCookies([{ name: 'access_token', value: 'fixture', url: baseURL! }]);
         await desk.route('**/api/v2/**', async route => {
             const req = route.request();
-            const path = new URL(req.url()).pathname.replace('/api/v2', '');
-            if (req.method() !== 'GET') writes.push(path);
+            const url = new URL(req.url());
+            const path = url.pathname.replace('/api/v2', '');
+            if (req.method() === 'POST' && path === '/client-events' && !url.search) {
+                reports.push(req.postDataJSON());
+                return route.fulfill({ status: 204 });
+            }
+            if (req.method() !== 'GET') writes.push(`${req.method()} ${path}`);
             if (path === '/auth/me') return route.fulfill({ json: { user: {
                 id: user, permissions: ['support.conversations.view', 'support.conversations.reply'],
             } } });
@@ -29,6 +36,7 @@ test('private drafts stay separate and another agent sees saved notes without a 
             if (path === `/admin/support/conversations/${chat.id}/notes`) {
                 if (req.method() === 'GET') return route.fulfill({ json: { data: { notes } } });
                 if (failNextSave) {
+                    failedSaveId = req.headers()['x-request-id'];
                     failNextSave = false;
                     return route.fulfill({ status: 503 });
                 }
@@ -49,6 +57,8 @@ test('private drafts stay separate and another agent sees saved notes without a 
         await peer.getByRole('button', { name: 'Customer messages' }).click();
 
         await page.setViewportSize({ width: 375, height: 750 });
+        // Include the sampled HTTP error report for the failed save on every run.
+        await page.addInitScript(() => { Math.random = () => 0; });
         await openThread(page, 'holder');
         const reply = page.getByRole('textbox', { name: 'Reply to customer' });
         await reply.fill('I will check.');
@@ -77,12 +87,14 @@ test('private drafts stay separate and another agent sees saved notes without a 
         await expect(peer.getByRole('list', { name: 'Conversation transcript' })).not.toContainText(privateText);
         await peerNotes.click();
         await expect(peer.getByRole('list', { name: 'Saved notes' })).toContainText(privateText);
-        expect(writes).toEqual(Array(2).fill(`/admin/support/conversations/${chat.id}/notes`));
 
         await page.getByRole('button', { name: 'Customer messages' }).click();
         const transcript = page.getByRole('list', { name: 'Conversation transcript' });
         await expect(transcript).toContainText(message.body);
         await expect(transcript).not.toContainText(privateText);
+        expect(writes).toEqual(Array(2).fill(`POST /admin/support/conversations/${chat.id}/notes`));
+        expect(failedSaveId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+        expect(reports).toEqual([{ surface: 'staff', kind: 'http', requestId: failedSaveId }]);
     } finally {
         await peer.close();
     }
