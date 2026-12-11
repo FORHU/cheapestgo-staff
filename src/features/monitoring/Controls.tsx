@@ -87,12 +87,34 @@ export function Controls({
                     </select>
                 </label>
             )}
+            <RefreshControls
+                refresh={options.refresh}
+                setRefresh={(interval) => {
+                    options.setRefresh(interval);
+                    if (interval) change?.();
+                }}
+                onRefresh={onRefresh}
+            />
+        </div>
+    );
+}
+export function RefreshControls({
+    refresh,
+    setRefresh,
+    onRefresh,
+}: {
+    refresh: number;
+    setRefresh: (interval: number) => void;
+    onRefresh: () => void;
+}) {
+    return (
+        <div className="flex flex-wrap items-end gap-3 text-sm">
             <label>
                 Auto-refresh
                 <select
                     className="staff-field block"
-                    value={options.refresh}
-                    onChange={(e) => options.setRefresh(Number(e.target.value))}
+                    value={refresh}
+                    onChange={(e) => setRefresh(Number(e.target.value))}
                 >
                     {[
                         [0, 'Off'],

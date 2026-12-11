@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSession } from '@/shared/auth/useSession';
-import { Controls, Gate, GridTable, Problem, date, number, panel, useMonitor, useWindow } from './Controls';
+import { Controls, Gate, GridTable, Problem, RefreshControls, date, number, panel, useMonitor, useWindow } from './Controls';
 import { diagnosticsSections } from './diagnostics-sections';
 
 type Source<T> = { available: boolean; data: T | null };
@@ -105,9 +105,9 @@ function OverviewContent() {
                                 {can('monitoring.diagnostics.view') && diagnosticsSections.length > 0 && (
                                     <Link
                                         className="text-primary underline"
-                                        href={`/monitoring/apis?status=5xx&range=${opt.range}&service=${opt.service}`}
+                                        href={`/monitoring/apis?status=failed&range=${opt.range}&service=${opt.service}&end=${data.end}`}
                                     >
-                                        Investigate server errors
+                                        Investigate failed requests
                                     </Link>
                                 )}
                             </>
@@ -179,9 +179,7 @@ function AlertList({ view }: { view: 'incidents' | 'rules' }) {
     return (
         <section className="console-page">
             <h1>{view === 'rules' ? 'Alert rules' : 'Alerts & Incidents'}</h1>
-            <button className="text-primary underline" onClick={() => void q.refetch()}>
-                Refresh
-            </button>
+            <RefreshControls refresh={opt.refresh} setRefresh={opt.setRefresh} onRefresh={() => void q.refetch()} />
             {q.isError ? (
                 <Problem error={q.error} />
             ) : q.data ? (
