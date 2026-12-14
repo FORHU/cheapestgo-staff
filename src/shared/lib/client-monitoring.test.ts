@@ -20,5 +20,9 @@ it('correlates failed requests, omits private data, and survives a blocked colle
         expect(JSON.stringify(calls[1])).not.toContain('PRIVATE');
         await browser.fetch('https://outside.test/a');
         expect(calls[2].init).toBeUndefined();
+        await browser.fetch('/staff/api/v2/admin/monitoring/overview?brand=AirangGo');
+        expect(new Headers(calls[3].init?.headers).get('x-request-id')).toBe(id);
+        await browser.fetch('https://outside.test/staff/api/v2/admin/monitoring/overview');
+        expect(calls[4].init).toBeUndefined();
     } finally { stop(); }
 });
