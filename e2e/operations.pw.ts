@@ -2,16 +2,17 @@ import { expect, test } from '@playwright/test';
 
 test('operators can open all eight read-only sections and preview the selected email', async ({ page, baseURL }) => {
     await page.context().addCookies([{ name: 'access_token', value: 'fixture', url: baseURL! }]);
-    const calls = [{ provider: 'travelgatex', created_at: null, response_status: 429, duration_ms: 35 }];
+    const calls = [{ provider: 'travelgatex', created_at: new Date().toISOString(), response_status: 429, duration_ms: 35 }];
     const responses: Record<string, { json: object; visible: string }> = {
         reviews: {
             json: { rows: [{ id: '17', hotel_id: 'property-37', headline: 'Quiet room' }], next: null },
             visible: 'Quiet room',
         },
-        suppliers: { json: { calls }, visible: '35 ms' },
+        suppliers: { json: { recentCalls: calls, calls: [] }, visible: '35 ms' },
         travelgatex: { json: { configured: true, context: 'SupplierContext', calls }, visible: 'SupplierContext' },
         duffel: {
-            json: { configured: true, balances: [{ currency: 'EUR', available: 120 }], calls: [] },
+            json: { configured: true, balances: [{ currency: 'EUR', available: 120 }], recentCalls: [],
+                calls: [{ provider: 'duffel', operation: 'Flight search', created_at: '2026-11-19T00:30:46Z', response_status: 429, duration_ms: 354 }] },
             visible: 'EUR',
         },
         mobile: {
@@ -53,6 +54,16 @@ test('operators can open all eight read-only sections and preview the selected e
     for (const [slug, view] of Object.entries(responses)) {
         await page.goto('/' + slug);
         await expect(page.getByText(view.visible, { exact: slug !== 'travelgatex' })).toBeVisible();
+        if (slug === 'duffel') {
+            await expect(page.getByText('No recent supplier calls observed on this API.')).toBeVisible();
+            const history = page.locator('summary').filter({ hasText: 'Saved supplier history' });
+            await expect(history).toContainText('2026');
+            const archivedLimit = page.getByText('429 · Supplier rate limit reached', { exact: true });
+            await expect(archivedLimit).toBeHidden();
+            await history.click();
+            await expect(archivedLimit).toBeVisible();
+            await expect(page.getByRole('cell', { name: 'Flight search' })).toBeVisible();
+        }
         if (slug === 'travelgatex') {
             const logs = page.getByRole('link', { name: /Open Travelgate Logs Manager/ });
             await expect(logs).toHaveAttribute('href', 'https://app.travelgate.com/monitoring/logging');

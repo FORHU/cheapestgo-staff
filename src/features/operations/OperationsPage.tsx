@@ -88,37 +88,38 @@ function Read<K extends OperationsSlug>({
 
 function SupplierActivity({ calls, recentCalls }: { calls: Call[]; recentCalls?: Call[] }) {
     const source = useInstanceBrand();
+    const { can } = useSession();
     return <>
-        {recentCalls && <Calls rows={recentCalls} live />}
-        {source === 'All' && <Calls rows={calls} />}
+        <section className="space-y-2">
+            <h2 className="font-semibold">Supplier calls in the last 24 hours</h2>
+            {recentCalls ? <>
+                <p className="text-sm text-muted-foreground">Up to 50 calls captured on this API since its last restart.</p>
+                <Calls rows={recentCalls} />
+            </> : <p>Recent activity is unavailable for this API.</p>}
+            {can('monitoring.diagnostics.view') && <Link href="/monitoring/integrations" className="inline-block text-sm text-primary underline">Review recent supplier traffic</Link>}
+        </section>
+        {source === 'All' && (calls.length ? <details className="rounded-lg border bg-card px-4 py-3">
+            <summary className="cursor-pointer font-medium">Saved supplier history
+                <span className="ml-2 text-sm font-normal text-muted-foreground">Latest saved call · {date(calls[0].created_at)}</span>
+            </summary>
+            <p className="my-3 text-sm text-muted-foreground">The latest {calls.length === 1 ? 'saved call' : calls.length + ' saved calls'} across both brands. Each status describes the call at the time shown.</p>
+            <Calls rows={calls} />
+        </details> : <p className="text-sm text-muted-foreground">No saved supplier history.</p>)}
     </>;
 }
 
-function Calls({ rows, live = false }: { rows: Call[]; live?: boolean }) {
-    const { can } = useSession();
-    return (
-        <div>
-            <h2 className="mb-2 font-semibold">{live ? 'Recent calls on this API' : 'Latest recorded supplier calls (up to 50)'}</h2>
-            {!live && rows.length > 0 && <p className="mb-3 text-sm text-muted-foreground">
-                Most recent stored call · {date(rows[0].created_at)}. This shared history has no date limit.
-            </p>}
-            {rows.some(r => r.response_status === 429) && <p className="mb-3 text-sm">
-                A supplier returned 429 when its request limit was reached. The time shown is when it happened.
-            </p>}
-            {can('monitoring.diagnostics.view') && <Link href="/monitoring/integrations" className="mb-3 inline-block text-sm text-primary underline">Review recent supplier traffic</Link>}
-            <GridTable
-                headers={['Observed', 'Supplier', 'Operation', 'HTTP status', 'Duration']}
-                rows={rows.map((r) => [
-                    date(r.created_at),
-                    r.provider,
-                    r.operation ?? 'Unspecified',
-                    r.response_status === 429 ? '429 · Supplier rate limit reached' : r.response_status ?? 'Unknown',
-                    r.duration_ms + ' ms',
-                ])}
-                empty="No supplier calls have been recorded."
-            />
-        </div>
-    );
+function Calls({ rows }: { rows: Call[] }) {
+    return <GridTable
+        headers={['Observed', 'Supplier', 'Operation', 'HTTP status', 'Duration']}
+        rows={rows.map((r) => [
+            date(r.created_at),
+            r.provider,
+            r.operation ?? 'Unspecified',
+            r.response_status === 429 ? '429 · Supplier rate limit reached' : r.response_status ?? 'Unknown',
+            r.duration_ms + ' ms',
+        ])}
+        empty="No recent supplier calls observed on this API."
+    />;
 }
 
 function Reviews() {
