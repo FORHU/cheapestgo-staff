@@ -8,12 +8,12 @@ test('reviews ticket evidence and keeps the chosen appearance on desktop and pho
         ] },
     } }));
     const flight = { id: 'flight-1', source: 'flight_bookings', type: 'flight', userId: 'customer', status: 'ticketed',
-        reference: 'CG-A72FQ9', supplierReference: 'ord_demo4251', canCheckDuffelOrder: true, customerName: 'Mara Reyes',
+        reference: 'CG-A72FQ9', supplierReference: 'ord_demo4251', canCheckDuffelOrder: true, brand: 'CheapestGo', customerName: 'Mara Reyes',
         summary: '5J 506 · Manila → Tokyo', ticketingStatus: 'Ticket issued', totalAmount: 278.50, currency: 'USD', createdAt: '2026-10-27T04:18:00Z' };
     const bookings = [flight,
         { ...flight, id: 'hotel-2', source: 'bookings', type: 'hotel', status: 'confirmed', reference: 'CG-H89LK2', summary: 'Cebu City · Nov 4–7',
             ticketingStatus: null, supplierReference: 'stay_demo1003', customerName: 'Theo Lim', totalAmount: 312.20 },
-        { ...flight, id: 'flight-3', status: 'awaiting_ticket', reference: 'CG-E10MQ4', summary: '7C 2108 · Clark → Seoul',
+        { ...flight, id: 'flight-3', brand: 'AirangGo', status: 'awaiting_ticket', reference: 'GG-E10MQ4', summary: '7C 2108 · Clark → Seoul',
             supplierReference: 'ord_demo7732', customerName: 'Lina Park', ticketingStatus: 'No ticket recorded', totalAmount: 184.10 },
         { ...flight, id: 'flight-4', status: 'cancel_failed', reference: 'CG-R33PV8', summary: 'PR 1859 · Manila → Cebu',
             supplierReference: 'ord_demo1841', customerName: 'Nico Cruz', ticketingStatus: 'No ticket recorded', totalAmount: 83.75 },
@@ -22,7 +22,7 @@ test('reviews ticket evidence and keeps the chosen appearance on desktop and pho
     const supplierOrder = { status: 'ticketed', ticketCount: 1, airlineReference: 'TEST01',
         orderedAt: flight.createdAt, cancelledAt: null, checkedAt: '2026-12-14T05:20:00Z' };
     let checks = 0;
-    await page.route('**/api/v2/admin/bookings/flight_bookings/flight-1/duffel-order', route => {
+    await page.route('**/api/v2/admin/bookings/flight_bookings/flight-1/duffel-order?brand=CheapestGo', route => {
         checks++;
         return checks === 2 ? route.fulfill({ json: supplierOrder }) : route.fulfill({ status: 429, json: {
             error: 'DUFFEL_RATE_LIMIT', message: 'Duffel is receiving too many requests. Wait a moment before checking again.',
@@ -85,9 +85,9 @@ test('reviews ticket evidence and keeps the chosen appearance on desktop and pho
     await page.screenshot({ path: info.outputPath('booking-history-mobile.png') });
     await detail.getByRole('button', { name: 'Close booking details' }).click();
     await page.route('**/api/v2/admin/bookings/flight_bookings/flight-3/history', route => route.fulfill({ status: 500, json: {} }));
-    await page.route('**/api/v2/admin/bookings/flight_bookings/flight-3/duffel-order', route => route.fulfill({ json: supplierOrder }));
-    await page.getByRole('button', { name: 'CG-E10MQ4' }).click();
-    const third = page.getByRole('dialog', { name: 'CG-E10MQ4' });
+    await page.route('**/api/v2/admin/bookings/flight_bookings/flight-3/duffel-order?brand=AirangGo', route => route.fulfill({ json: supplierOrder }));
+    await page.getByRole('button', { name: 'GG-E10MQ4' }).click();
+    const third = page.getByRole('dialog', { name: 'GG-E10MQ4' });
     await expect(third.getByRole('region', { name: 'Booking history' })).toContainText('Couldn’t load booking history.');
     await expect(third.getByRole('region', { name: 'Duffel order' })).toContainText('TEST01');
 });

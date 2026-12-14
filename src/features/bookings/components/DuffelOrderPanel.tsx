@@ -3,6 +3,7 @@ import { Plane, RefreshCw } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { ApiError, http } from '@/shared/lib/http';
 import { StatusBadge } from './StatusBadge';
+import type { AdminBooking } from '../types';
 
 interface DuffelOrder {
     status: 'ticketed' | 'booked' | 'awaiting_payment' | 'cancelled';
@@ -20,11 +21,12 @@ function Timestamp({ value }: { value: string }) {
     })}</time>;
 }
 
-export function DuffelOrderPanel({ bookingId, userId }: { bookingId: string; userId?: string }) {
+export function DuffelOrderPanel({ bookingId, userId, brand }: { bookingId: string; userId?: string; brand?: AdminBooking['brand'] }) {
+    const account = brand === 'CheapestGo' || brand === 'AirangGo' ? '?brand=' + brand : '';
     const query = useQuery({
-        queryKey: ['bookings', 'duffel-order', userId, bookingId],
+        queryKey: ['bookings', 'duffel-order', userId, bookingId, brand],
         queryFn: ({ signal }) => http.get<DuffelOrder>(
-            `/admin/bookings/flight_bookings/${encodeURIComponent(bookingId)}/duffel-order`, signal, 'no-store'),
+            `/admin/bookings/flight_bookings/${encodeURIComponent(bookingId)}/duffel-order${account}`, signal, 'no-store'),
         retry: false,
         staleTime: 60_000,
         refetchOnWindowFocus: false,

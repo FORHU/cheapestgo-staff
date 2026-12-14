@@ -14,6 +14,7 @@ export interface AdminBooking {
     /** Empty string when the row has no user, never undefined — the API guarantees that. */
     userId:   string;
     type:     BookingType;
+    brand?: 'CheapestGo' | 'AirangGo' | 'Unattributed';
     /** Free text from the database, `'unknown'` when the column is null. Not an enum. */
     status:   string;
     totalAmount: number;
