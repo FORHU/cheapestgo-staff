@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 
 import { useSession } from '@/shared/auth/useSession';
 import { ApiError } from '@/shared/lib/http';
@@ -52,25 +53,29 @@ function BookingResults({ initialQuery }: { initialQuery: string }) {
 
     return (
         <div className="console-page">
-            <header className="flex flex-wrap items-end justify-between gap-4">
-                <div className="space-y-1">
-                    <h1 className="page-title">Bookings</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Hotel, flight and golf reservations and failed booking attempts.
-                    </p>
-                </div>
-
-                <form onSubmit={submit} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                    <label htmlFor="q" className="sr-only">Search bookings</label>
-                    <input
-                        id="q"
-                        type="search"
-                        value={draft}
-                        onChange={e => setDraft(e.target.value)}
-                        placeholder="Booking or supplier reference, property, email or ID"
-                        className="h-9 min-w-32 flex-1 rounded-md sm:w-72 border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    />
-                    <Button type="submit" size="sm" variant="secondary">Search</Button>
+            <header className="space-y-1.5">
+                <h1 className="page-title">Bookings</h1>
+                <p className="text-sm text-muted-foreground">
+                    Hotel, flight and golf reservations and failed booking attempts.
+                </p>
+            </header>
+            <div className="surface">
+                <form onSubmit={submit} className="flex flex-wrap items-end gap-2 p-4 sm:p-5">
+                    <div className="min-w-0 basis-full sm:max-w-lg sm:flex-1">
+                        <label htmlFor="q" className="mb-1.5 block text-sm font-semibold">Search bookings</label>
+                        <div className="relative">
+                            <Search size={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+                            <input
+                                id="q"
+                                type="search"
+                                value={draft}
+                                onChange={e => setDraft(e.target.value)}
+                                placeholder="Reference, property, email or ID"
+                                className="staff-field w-full pl-9"
+                            />
+                        </div>
+                    </div>
+                    <Button type="submit">Search</Button>
                     {query && (
                         <Button
                             type="button"
@@ -82,56 +87,56 @@ function BookingResults({ initialQuery }: { initialQuery: string }) {
                         </Button>
                     )}
                 </form>
-            </header>
 
-            {isPending && <BookingsTableSkeleton />}
-            {isError && (
-                <p className="text-sm text-destructive">
-                    {refused
-                        ? 'This account may not read bookings — the API refused the request.'
-                        : 'The bookings could not be read.'}
-                </p>
-            )}
+                {isPending && <BookingsTableSkeleton />}
+                {isError && (
+                    <p role="alert" className="m-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                        {refused
+                            ? 'This account may not read bookings — the API refused the request.'
+                            : 'The bookings could not be read.'}
+                    </p>
+                )}
 
-            {data && (
-                <section className="space-y-3" aria-busy={isFetching}>
-                    {data.bookings.length === 0 ? (
-                        <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-                            {query ? `Nothing matches ${query}.` : 'No bookings recorded yet.'}
-                        </p>
-                    ) : (
-                        <>
-                            <BookingsTable key={`${query}-${page}`} rows={data.bookings} />
+                {data && (
+                    <section className="space-y-3" aria-busy={isFetching}>
+                        {data.bookings.length === 0 ? (
+                            <p className="m-4 rounded-lg border border-dashed bg-muted/30 p-6 text-sm text-muted-foreground">
+                                {query ? `Nothing matches ${query}.` : 'No bookings recorded yet.'}
+                            </p>
+                        ) : (
+                            <>
+                                <BookingsTable key={`${query}-${page}`} rows={data.bookings} />
 
-                            <footer className="flex items-center justify-between gap-4 text-sm text-muted-foreground">
-                                <span>
-                                    Page {data.page} of {Math.max(1, data.totalPages)}
-                                    {' · '}{data.total.toLocaleString()} in total
-                                    {isFetching && ' · updating…'}
-                                </span>
-                                <span className="flex gap-2">
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={data.page <= 1 || isFetching}
-                                        onClick={() => setPage(p => Math.max(1, p - 1))}
-                                    >
-                                        Previous
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={data.page >= data.totalPages || isFetching}
-                                        onClick={() => setPage(p => p + 1)}
-                                    >
-                                        Next
-                                    </Button>
-                                </span>
-                            </footer>
-                        </>
-                    )}
-                </section>
-            )}
+                                <footer className="flex items-center justify-between gap-3 border-t px-4 py-3 text-sm text-muted-foreground sm:px-5">
+                                    <span>
+                                        Page {data.page} of {Math.max(1, data.totalPages)}
+                                        {' · '}{data.total.toLocaleString()} in total
+                                        {isFetching && ' · updating…'}
+                                    </span>
+                                    <span className="flex gap-2">
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={data.page <= 1 || isFetching}
+                                            onClick={() => setPage(p => Math.max(1, p - 1))}
+                                        >
+                                            <ArrowLeft aria-hidden />Previous
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={data.page >= data.totalPages || isFetching}
+                                            onClick={() => setPage(p => p + 1)}
+                                        >
+                                            Next<ArrowRight aria-hidden />
+                                        </Button>
+                                    </span>
+                                </footer>
+                            </>
+                        )}
+                    </section>
+                )}
+            </div>
         </div>
     );
 }
