@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Bell } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { incidentLabel, useOpenIncidents } from '@/features/monitoring/incidentFeed';
@@ -36,10 +37,11 @@ function Notifications({
     inbox: boolean;
     department: boolean;
 }) {
-    const openIncidents = useOpenIncidents(incidents);
+    const refresh = usePathname() === incidentPage ? 0 : 60_000;
+    const openIncidents = useOpenIncidents(incidents, 1, refresh);
     const live = useMonitor<{
         rows: { name: string; severity?: string; state: string; time?: string; provider?: string }[];
-    }>('incidents', {}, 60_000, incidents);
+    }>('incidents', {}, refresh, incidents);
     const { can } = useSession();
     const queue = useInbox('unassigned', inbox, can('support.conversations.reply') ? false : 60_000);
     const escalations = useDepartmentQueue('open', 1, department);
@@ -197,6 +199,15 @@ function Notifications({
                             </li>
                         ))}
                     </ul>
+                    {incidents && openIncidents.data?.hasMore && (
+                        <Link
+                            className="block border-t p-3 text-sm text-primary"
+                            href={incidentPage + '#open-incidents'}
+                            onClick={() => setOpen(false)}
+                        >
+                            View all {openIncidents.data.total} open incidents
+                        </Link>
+                    )}
                 </section>
             )}
         </div>

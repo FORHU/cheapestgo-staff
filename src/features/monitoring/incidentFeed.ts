@@ -17,11 +17,11 @@ export type OpenIncident = {
     status: string;
     first_seen: string;
 };
-export function useOpenIncidents(enabled = true) {
-    return useMonitor<{ rows: OpenIncident[] }>(
+export function useOpenIncidents(enabled = true, page = 1, refresh = 60_000) {
+    return useMonitor<{ rows: OpenIncident[]; total: number; hasMore?: boolean }>(
         'incidents/history',
-        { open: 'true', summary: 'true' },
-        60_000,
+        { open: 'true', summary: 'true', page: String(page) },
+        refresh,
         enabled,
     );
 }

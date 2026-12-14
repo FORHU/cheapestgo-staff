@@ -193,6 +193,29 @@ test('notification bell opens incidents, remembers read state and fits a phone',
     await expect(page.getByRole('cell', { name: 'Booking failures' })).toBeVisible();
 });
 
+test('open incidents can be reviewed beyond the notifications preview', async ({ page, baseURL }) => {
+    await sources(page, baseURL!);
+    await page.route('**/monitoring/incidents/history?**', (route) => {
+        const next = new URL(route.request().url()).searchParams.get('page') === '2';
+        const rows = Array.from({ length: next ? 1 : 100 }, (_, i) => ({
+            id: String(next ? 101 : i + 1),
+            alertname: 'Incident ' + (next ? 101 : i + 1),
+            severity: 'warning',
+            service: 'Bookings',
+            status: 'firing',
+            first_seen: asOf,
+        }));
+        return route.fulfill({ json: { rows, total: 101, hasMore: !next } });
+    });
+    await page.goto('/monitoring/incidents');
+    const nav = page.getByRole('navigation', { name: 'Open incident pages' });
+    await nav.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByRole('cell', { name: 'Incident 101', exact: true })).toBeVisible();
+    await expect(nav.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await nav.getByRole('button', { name: 'Previous' }).click();
+    await expect(page.getByRole('cell', { name: 'Incident 1', exact: true })).toBeVisible();
+});
+
 test('dashboard-only staff never request report, queue or alert data', async ({ page, baseURL }) => {
     const paths = await sources(page, baseURL!, ['dashboard.view']);
     await page.goto('/');
