@@ -2,10 +2,11 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { ExternalLink } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, http } from '@/shared/lib/http';
 import { useSession } from '@/shared/auth/useSession';
-import { useInstanceBrand } from '@/shared/nav/BrandScope';
+import { BrandInstances, useInstanceBrand } from '@/shared/nav/BrandScope';
 import { sectionFor } from '@/shared/nav/sections';
 import { Button } from '@/shared/components/ui/button';
 import { Gate, GridTable, date } from '@/features/monitoring/Controls';
@@ -228,16 +229,26 @@ const screens: Record<OperationsSlug, () => ReactNode> = {
     reviews: Reviews,
     suppliers: () => <Read view="suppliers">{(data) => <SupplierActivity {...data} />}</Read>,
     travelgatex: () => (
-        <Read view="travelgatex">
-            {(data) => (
-                <>
-                    <p>
-                        API credentials · {data.configured ? 'Configured' : 'Unconfigured'} · Context · {data.context}
-                    </p>
-                    <SupplierActivity {...data} />
-                </>
-            )}
-        </Read>
+        <>
+            <Button asChild variant="outline" className="w-fit">
+                <a href="https://app.travelgate.com/monitoring/logging" target="_blank" rel="noopener noreferrer">
+                    Open Travelgate Logs Manager <ExternalLink aria-hidden="true" />
+                    <span className="sr-only">(opens in a new tab)</span>
+                </a>
+            </Button>
+            <BrandInstances sharedHistory>
+                <Read view="travelgatex">
+                    {(data) => (
+                        <>
+                            <p>
+                                API credentials · {data.configured ? 'Configured' : 'Unconfigured'} · Context · {data.context}
+                            </p>
+                            <SupplierActivity {...data} />
+                        </>
+                    )}
+                </Read>
+            </BrandInstances>
+        </>
     ),
     duffel: () => (
         <Read view="duffel">

@@ -53,6 +53,15 @@ test('operators can open all eight read-only sections and preview the selected e
     for (const [slug, view] of Object.entries(responses)) {
         await page.goto('/' + slug);
         await expect(page.getByText(view.visible, { exact: slug !== 'travelgatex' })).toBeVisible();
+        if (slug === 'travelgatex') {
+            const logs = page.getByRole('link', { name: /Open Travelgate Logs Manager/ });
+            await expect(logs).toHaveAttribute('href', 'https://app.travelgate.com/monitoring/logging');
+            await expect(logs).toHaveAttribute('target', '_blank');
+            await page.route('**/api/v2/admin/operations/travelgatex', route => route.fulfill({ status: 503 }));
+            await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+            await expect(page.getByRole('alert').filter({ hasText: 'This data source is unavailable' })).toBeVisible();
+            await expect(logs).toBeVisible();
+        }
         if (slug === 'communication') {
             await page.getByLabel('Language').selectOption('ko');
             await expect(page.frameLocator('iframe').getByText('Sample booking')).toBeVisible();
