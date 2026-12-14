@@ -4,7 +4,7 @@ export const reports = {
     bookings: {
         label: 'Booking performance',
         description:
-            'Hotel, flight and golf bookings by current status, including hotel attempts and failed flight sessions without a sale.',
+            'Each hotel, flight or golf booking appears under its current status. Expired hotel attempts and failed flight bookings count here too.',
     },
     suppliers: {
         label: 'Supplier performance',
@@ -13,7 +13,7 @@ export const reports = {
     revenue: {
         label: 'Revenue by product and brand',
         description:
-            'Gross booked sales in the charge currency, before refunds. Includes confirmed stays and golf bookings, and booked, ticketed or awaiting-ticket flights.',
+            'Sales before refunds, grouped by the currency the customer paid in. Includes confirmed hotel and golf bookings, and flights booked or awaiting a ticket.',
     },
     commission: {
         label: 'Commission and margin',
@@ -26,15 +26,29 @@ export const reports = {
             'Refunds by request date and current outcome. Staff rows show the requested amount. Policy rows show the approved amount once approved or processed, and the requested amount otherwise.',
     },
     support: {
-        label: 'Support performance and SLA',
+        label: 'Customer chats and replies',
         description:
-            'Conversations opened in the period. Response time runs from the first customer message to the first human reply, in elapsed minutes. Enter a target to see which conversations met it.',
+            'See when customers started chats, what they asked about and how quickly a staff member first replied.',
     },
 } as const;
 export type Report = keyof typeof reports;
 export type Filters = { from: string; to: string; brand: string; target: string };
 export type Group = { brand: string; product: string; supplier: string; segment: string; currency: string };
 export type Summary = Group & { count: number; value: string | null; base: string | null };
+export type ChatActivity = {
+    daysPerPoint: number;
+    volume: { from: string; to: string; count: number }[];
+    topics: { key: string; count: number }[];
+};
+export type SalesTrend = {
+    currency: string;
+    daysPerPoint: number;
+    periods: { from: string; to: string; amount: string | null }[];
+};
+const dateFormat = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+export const reportDate = (s: string) => dateFormat.format(new Date(s));
+export const periodLabel = (p: { from: string; to: string }) =>
+    p.from === p.to ? reportDate(p.from) : reportDate(p.from) + ' – ' + reportDate(p.to);
 export type Evidence = {
     id: string;
     source: string;
@@ -60,8 +74,10 @@ function params(report: Report, filters: Filters) {
     return query;
 }
 export function fetchSummary(report: Report, filters: Filters, signal: AbortSignal) {
-    return http.get<{ groups: Summary[]; asOf: string }>(
-        `/admin/reports?${params(report, filters)}`,
+    const query = params(report, filters);
+    if (report === 'support' || report === 'revenue') query.set('charts', '1');
+    return http.get<{ groups: Summary[]; asOf: string; activity?: ChatActivity; sales?: SalesTrend[] }>(
+        `/admin/reports?${query}`,
         signal,
         'no-store',
     );

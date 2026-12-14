@@ -5,7 +5,18 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/shared/auth/useSession';
 import { Button } from '@/shared/components/ui/button';
-import { fetchEvidence, fetchSummary, initialFilters, reports, type Filters, type Group, type Report } from './reports';
+import { ChatCharts } from './ChatCharts';
+import { ReportCharts, readable } from './ReportCharts';
+import {
+    fetchEvidence,
+    fetchSummary,
+    initialFilters,
+    periodLabel,
+    reports,
+    type Filters,
+    type Group,
+    type Report,
+} from './reports';
 
 const tableStyle = 'w-full text-left text-sm tabular-nums [&_td]:border-t [&_td]:px-3 [&_th]:px-3';
 const units = new Intl.NumberFormat('en', { maximumFractionDigits: 4 });
@@ -20,7 +31,19 @@ function measure(report: Report) {
 function isCount(report: Report) {
     return report === 'suppliers' || report === 'bookings';
 }
-const groupLabel = (g: Group) => [g.brand, g.product, g.supplier, g.segment, g.currency].filter(Boolean).join(' · ');
+const groupLabel = (g: Group) =>
+    [g.brand, g.product, g.supplier, readable(g.segment), g.currency].filter(Boolean).join(' · ');
+const sourceLabels: Record<string, string> = {
+    bookings: 'Hotel booking',
+    hotel_bookings: 'Hotel booking attempt',
+    flight_bookings: 'Flight booking',
+    booking_sessions: 'Flight booking attempt',
+    golf_bookings: 'Golf booking',
+    unified_bookings: 'Booking',
+    staff_refunds: 'Staff refund request',
+    refund_logs: 'Policy refund request',
+    support_conversations: 'Support chat',
+};
 
 export function ReportsPage({ initial }: { initial: Report }) {
     const { loading, can, user } = useSession();
@@ -53,29 +76,31 @@ function Viewer({ userId, initial }: { userId: string; initial: Report }) {
     });
     return (
         <div className="console-page">
-            <h1>{initial === 'revenue' ? 'Revenue' : 'Analytics'}</h1>
+            <h1>{initial === 'support' ? 'Chat reports' : initial === 'revenue' ? 'Revenue' : 'Analytics'}</h1>
             <form
                 onSubmit={apply}
                 aria-label="Report filters"
-                className="flex flex-wrap items-end gap-3 text-sm [&_label]:grid [&_label]:gap-1"
+                className="surface flex flex-wrap items-end gap-3 p-4 text-sm [&_label]:grid [&_label]:gap-1 sm:p-5"
             >
-                <label>
-                    Report
-                    <select
-                        className="staff-field"
-                        value={report}
-                        onChange={(e) => {
-                            setReport(e.target.value as Report);
-                            select(null);
-                        }}
-                    >
-                        {Object.entries(reports).map(([key, r]) => (
-                            <option key={key} value={key}>
-                                {r.label}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                {initial !== 'support' && (
+                    <label>
+                        Report
+                        <select
+                            className="staff-field"
+                            value={report}
+                            onChange={(e) => {
+                                setReport(e.target.value as Report);
+                                select(null);
+                            }}
+                        >
+                            {Object.entries(reports).map(([key, r]) => (
+                                <option key={key} value={key}>
+                                    {r.label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                )}
                 <label>
                     Brand
                     <select {...field('brand')}>
@@ -87,11 +112,11 @@ function Viewer({ userId, initial }: { userId: string; initial: Report }) {
                     </select>
                 </label>
                 <label>
-                    From (UTC)
+                    Start date (UTC)
                     <input {...field('from')} required type="date" max={draft.to} />
                 </label>
                 <label>
-                    Through (UTC)
+                    End date (UTC)
                     <input {...field('to')} required type="date" min={draft.from} />
                 </label>
                 {report === 'support' && (
@@ -113,7 +138,7 @@ function Viewer({ userId, initial }: { userId: string; initial: Report }) {
                 <h2 className="text-xl font-semibold">{reports[report].label}</h2>
                 <p className="max-w-4xl text-sm text-muted-foreground">{reports[report].description}</p>
                 <p className="text-sm">
-                    {filters.brand === 'All' ? 'All brands' : filters.brand} · {filters.from} – {filters.to} UTC
+                    {filters.brand === 'All' ? 'All brands' : filters.brand} · {periodLabel(filters)} UTC
                     {report === 'support' && filters.target && ` · Target ${filters.target} min`}
                 </p>
             </section>
@@ -128,55 +153,78 @@ function Viewer({ userId, initial }: { userId: string; initial: Report }) {
                         Retry
                     </Button>
                 </p>
-            ) : summary.data.groups.length === 0 ? (
-                <p role="status">No records match these filters.</p>
             ) : (
-                <div className="overflow-x-auto rounded-lg border">
-                    <table className={tableStyle} aria-label="Report totals">
-                        <thead>
-                            <tr>
-                                <th>Brand</th>
-                                <th>Product</th>
-                                {report === 'suppliers' && <th>Supplier</th>}
-                                <th>{isCount(report) ? 'Status' : 'Measure'}</th>
-                                <th>Records</th>
-                                {!isCount(report) && <th>{measure(report)}</th>}
-                                {report === 'commission' && <th>Margin %</th>}
-                                <th>
-                                    <span className="sr-only">Details</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {summary.data.groups.map(({ count, value, base, ...g }) => (
-                                <tr key={JSON.stringify(g)}>
-                                    <td>{g.brand}</td>
-                                    <td>{g.product}</td>
-                                    {report === 'suppliers' && <td>{g.supplier}</td>}
-                                    <td>{g.segment}</td>
-                                    <td>{count.toLocaleString()}</td>
-                                    {!isCount(report) && <td>{amount(value, g.currency)}</td>}
-                                    {report === 'commission' && (
-                                        <td>
-                                            {base && Number(base) > 0 && value !== null
-                                                ? `${units.format((100 * Number(value)) / Number(base))}%`
-                                                : '—'}
-                                        </td>
-                                    )}
-                                    <td>
-                                        <Button
-                                            variant="outline"
-                                            aria-label={`View records for ${groupLabel(g)}`}
-                                            onClick={() => select({ group: g, asOf: summary.data.asOf })}
-                                        >
-                                            View records
-                                        </Button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <>
+                    {report === 'support' && (
+                        <ChatCharts key={JSON.stringify(filters)} activity={summary.data.activity} />
+                    )}
+                    {summary.data.groups.length === 0 ? (
+                        <p role="status">No records match these filters.</p>
+                    ) : (
+                        <>
+                            <ReportCharts report={report} groups={summary.data.groups} sales={summary.data.sales} />
+                            <section className="space-y-3">
+                                <h3 className="section-title">Detailed breakdown</h3>
+                                <div className="overflow-x-auto rounded-lg border">
+                                    <table className={tableStyle} aria-label="Report totals">
+                                        <thead>
+                                            <tr>
+                                                <th>Brand</th>
+                                                <th>Product</th>
+                                                {report === 'suppliers' && <th>Supplier</th>}
+                                                <th>
+                                                    {isCount(report) || report === 'support' ? 'Outcome' : 'Measure'}
+                                                </th>
+                                                <th>
+                                                    {isCount(report)
+                                                        ? 'Bookings and attempts'
+                                                        : report === 'support'
+                                                          ? 'Chat windows'
+                                                          : report === 'refunds'
+                                                            ? 'Requests'
+                                                            : 'Bookings'}
+                                                </th>
+                                                {!isCount(report) && <th>{measure(report)}</th>}
+                                                {report === 'commission' && <th>Margin %</th>}
+                                                <th>Details</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {summary.data.groups.map(({ count, value, base, ...g }) => (
+                                                <tr key={JSON.stringify(g)}>
+                                                    <td>{g.brand}</td>
+                                                    <td>{g.product}</td>
+                                                    {report === 'suppliers' && <td>{g.supplier}</td>}
+                                                    <td>{readable(g.segment)}</td>
+                                                    <td>{count.toLocaleString()}</td>
+                                                    {!isCount(report) && <td>{amount(value, g.currency)}</td>}
+                                                    {report === 'commission' && (
+                                                        <td>
+                                                            {base && Number(base) > 0 && value !== null
+                                                                ? `${units.format((100 * Number(value)) / Number(base))}%`
+                                                                : '—'}
+                                                        </td>
+                                                    )}
+                                                    <td>
+                                                        <Button
+                                                            variant="outline"
+                                                            aria-label={`View records for ${groupLabel(g)}`}
+                                                            onClick={() =>
+                                                                select({ group: g, asOf: summary.data.asOf })
+                                                            }
+                                                        >
+                                                            View records
+                                                        </Button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        </>
+                    )}
+                </>
             )}
         </div>
     );
@@ -260,12 +308,12 @@ function Records({
                                                     )}
                                                 </td>
                                                 <td>
-                                                    {row.source}
+                                                    {sourceLabels[row.source] ?? readable(row.source)}
                                                     <br />
                                                     <span className="text-xs text-muted-foreground">{row.id}</span>
                                                 </td>
                                                 <td>{new Date(row.at).toISOString().slice(0, 19).replace('T', ' ')}</td>
-                                                <td>{row.status || 'Unknown'}</td>
+                                                <td>{readable(row.status || 'Unknown')}</td>
                                                 {!isCount(report) && <td>{amount(row.value, group.currency)}</td>}
                                                 {group.segment === 'Gross margin' && (
                                                     <td>{amount(row.base, group.currency)}</td>
