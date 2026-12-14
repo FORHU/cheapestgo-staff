@@ -25,6 +25,7 @@ export interface AdminBooking {
     reference?: string;
     source?: 'bookings' | 'hotel_bookings' | 'flight_bookings' | 'booking_sessions' | 'golf_bookings';
     supplierReference?: string | null;
+    canCheckDuffelOrder?: boolean;
     ticketingStatus?: string | null;
     /** Names the trip — "Hilton · 9 Sep – 11 Sep", or "PR 101 · MNL→NRT · 9 Sep · ABC123". */
     summary?: string;

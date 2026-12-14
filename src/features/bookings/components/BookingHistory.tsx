@@ -9,6 +9,7 @@ import { RefundRequest } from '@/features/refunds/RefundRequest';
 import { booked, money, products, statusLabel } from '../lib/bookingDisplay';
 import { customerDisplay } from '../lib/customerDisplay';
 import { StatusBadge } from './StatusBadge';
+import { DuffelOrderPanel } from './DuffelOrderPanel';
 import type { AdminBooking } from '../types';
 
 type Fact = { label: string; detail: string | null };
@@ -25,6 +26,7 @@ export function BookingHistory({ booking, onClose }: { booking: AdminBooking; on
     const { Icon, label } = products[booking.type];
     const history = useQuery({
         queryKey: ['bookings', 'history', user?.id, booking.source, booking.id],
+        retry: false,
         queryFn: ({ signal }) => http.get<HistoryData>(
             `/admin/bookings/${booking.source}/${encodeURIComponent(booking.id)}/history`, signal, 'no-store'),
     });
@@ -50,6 +52,8 @@ export function BookingHistory({ booking, onClose }: { booking: AdminBooking; on
                         <div><dt>Booked on</dt><dd>{booked(booking.createdAt)}</dd></div>
                         {booking.supplierReference && <div className="col-span-2"><dt>Supplier reference</dt><dd className="break-all font-mono text-xs">{booking.supplierReference}</dd></div>}
                     </dl>
+                    {booking.source === 'flight_bookings' && booking.canCheckDuffelOrder &&
+                        <DuffelOrderPanel bookingId={booking.id} userId={user?.id} />}
                     <section aria-label="Booking history" className="space-y-4 border-t pt-5">
                         <h3 className="section-title flex items-center gap-2"><History size={19} aria-hidden />Booking history</h3>
                         {history.isPending && <p role="status" className="text-sm text-muted-foreground">Loading booking activity…</p>}
