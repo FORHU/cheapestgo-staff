@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/shared/auth/useSession';
+import { useStaffBrand } from '@/shared/nav/BrandScope';
 import { Button } from '@/shared/components/ui/button';
 import { ChatCharts } from './ChatCharts';
 import { ReportCharts, readable } from './ReportCharts';
@@ -53,8 +54,23 @@ export function ReportsPage({ initial, report = initial }: { initial: Report; re
 }
 
 function Viewer({ userId, initial, selectedReport }: { userId: string; initial: Report; selectedReport: Report }) {
-    const [report, setReport] = useState(selectedReport);
-    const [filters, setFilters] = useState(initialFilters);
+    const [report, setReport] = useState(() => {
+        const saved = new URLSearchParams(window.location.search).get('report');
+        return initial !== 'support' && saved && Object.hasOwn(reports, saved) ? saved as Report : selectedReport;
+    });
+    const { brand } = useStaffBrand();
+    const [filters, setFilters] = useState(() => {
+        const defaults = { ...initialFilters(), brand };
+        const params = new URLSearchParams(window.location.search);
+        const from = params.get('from'), to = params.get('to'), target = params.get('target');
+        if (from && to && /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) &&
+            Number.isFinite(Date.parse(from)) && Number.isFinite(Date.parse(to)) && from <= to) {
+            defaults.from = from;
+            defaults.to = to;
+        }
+        if (target && /^\d+$/.test(target) && Number(target) > 0 && Number(target) <= 2147483647) defaults.target = target;
+        return defaults;
+    });
     const [draft, setDraft] = useState(filters);
     const [selected, select] = useState<{ group: Group; asOf: string } | null>(null);
     const summary = useQuery({
@@ -65,6 +81,12 @@ function Viewer({ userId, initial, selectedReport }: { userId: string; initial: 
     });
     function apply(e: FormEvent) {
         e.preventDefault();
+        const url = new URL(window.location.href);
+        url.searchParams.set('from', draft.from);
+        url.searchParams.set('to', draft.to);
+        if (draft.target) url.searchParams.set('target', draft.target);
+        else url.searchParams.delete('target');
+        window.history.replaceState(null, '', url);
         setFilters(draft);
         select(null);
     }
@@ -89,6 +111,9 @@ function Viewer({ userId, initial, selectedReport }: { userId: string; initial: 
                             className="staff-field"
                             value={report}
                             onChange={(e) => {
+                                const url = new URL(window.location.href);
+                                url.searchParams.set('report', e.target.value);
+                                window.history.replaceState(null, '', url);
                                 setReport(e.target.value as Report);
                                 select(null);
                             }}
@@ -101,16 +126,6 @@ function Viewer({ userId, initial, selectedReport }: { userId: string; initial: 
                         </select>
                     </label>
                 )}
-                <label>
-                    Brand
-                    <select {...field('brand')}>
-                        {['All', 'CheapestGo', 'AirangGo', 'Unattributed'].map((b) => (
-                            <option key={b} value={b}>
-                                {b === 'All' ? 'All brands' : b}
-                            </option>
-                        ))}
-                    </select>
-                </label>
                 <label>
                     Start date (UTC)
                     <input {...field('from')} required type="date" max={draft.to} />

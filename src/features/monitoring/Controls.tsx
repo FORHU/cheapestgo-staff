@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { http, ApiError } from '@/shared/lib/http';
 import { useSession } from '@/shared/auth/useSession';
+import { useInstanceBrand } from '@/shared/nav/BrandScope';
 import type { Permission } from '@/shared/auth/permissions';
 import { Button } from '@/shared/components/ui/button';
 import { RefreshCw } from 'lucide-react';
@@ -57,6 +58,9 @@ export function LocalCoverage({ source, events = true }: { source?: LocalSource;
 export function useMonitor<T>(view: string, params: Record<string, string>, refresh = 0, enabled = true) {
     const { user } = useSession();
     const search = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ''));
+    const instance = useInstanceBrand();
+    const source = params.brand ?? instance;
+    if (source !== 'All') search.set('brand', source);
     return useQuery({
         queryKey: ['monitoring', user?.id, view, search.toString()],
         queryFn: ({ signal }) =>
@@ -163,7 +167,8 @@ export function RefreshControls({
 }
 export function Problem({ error }: { error: unknown }) {
     const message =
-        error instanceof ApiError && error.code === 'MONITORING_IDENTITY_MISSING'
+        error instanceof ApiError && error.code === 'BRAND_SOURCE_UNAVAILABLE' ? error.message :
+          error instanceof ApiError && error.code === 'MONITORING_IDENTITY_MISSING'
             ? 'Telemetry is disconnected. Operations needs to connect the private monitoring reader and install the API client certificate.'
             : error instanceof ApiError && [401, 403].includes(error.status)
               ? 'Access to this monitoring screen was refused.'

@@ -1,3 +1,4 @@
+import { scopedRead } from '@/shared/lib/brandScope';
 import { http } from '@/shared/lib/http';
 import { env } from '@/shared/lib/env';
 import type { AuditFilters, AuditPage } from '@/features/audit/types';
@@ -20,5 +21,5 @@ export function fetchAuditLog(filters: AuditFilters, page: number, signal: Abort
 }
 
 export function auditExportUrl(filters: AuditFilters) {
-    return `${env.NEXT_PUBLIC_API_URL}/admin/audit-logs/export?${query(filters)}`;
+    return env.NEXT_PUBLIC_API_URL + scopedRead('/admin/audit-logs/export?' + query(filters));
 }

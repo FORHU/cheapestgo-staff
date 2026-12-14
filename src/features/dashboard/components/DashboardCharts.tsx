@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/shared/auth/useSession';
+import { BrandInstances, useInstanceBrand, useStaffBrand } from '@/shared/nav/BrandScope';
 import { useMonitor, number } from '@/features/monitoring/Controls';
 import { ResponseTimes, type Traffic } from '@/features/monitoring/TrafficCharts';
 import { RankedBars, readable } from '@/features/reports/ReportCharts';
@@ -23,9 +24,12 @@ const note = 'text-xs text-muted-foreground';
 
 function Card({ title, href, children }: { title: string; href: string; children: ReactNode }) {
     const description = useId();
+    const source = useInstanceBrand();
+    const { brand } = useStaffBrand();
+    const target = brand === 'All' && source !== 'All' ? href + '#activity-' + source.toLowerCase() : href;
     return (
         <Link
-            href={href}
+            href={target}
             aria-label={'Review ' + title.toLowerCase()}
             aria-describedby={description}
             className="surface block space-y-3 p-4 hover:border-primary focus-visible:border-primary sm:p-5"
@@ -290,13 +294,14 @@ function SupplierCalls() {
 
 export function DashboardCharts() {
     const { can, user } = useSession();
-    const [filters] = useState(initialFilters);
+    const { brand } = useStaffBrand();
+    const [filters] = useState(() => ({ ...initialFilters(), brand }));
     return (
         <>
             {can('reports.view') && user && (
                 <section aria-label="Business reports" className="space-y-3">
                     <h2 className="section-title">Business reports</h2>
-                    <p className={note}>{periodLabel(filters)} UTC · All brands</p>
+                    <p className={note}>{periodLabel(filters)} UTC · {brand === 'All' ? 'All brands' : brand}</p>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         {(Object.keys(reportCards) as Report[]).map((report) => (
                             <ReportCard key={report} report={report} filters={filters} userId={user.id} />
@@ -307,12 +312,14 @@ export function DashboardCharts() {
             {(can('monitoring.summary.view') || can('monitoring.diagnostics.view')) && (
                 <section aria-label="System activity" className="space-y-3">
                     <h2 className="section-title">System activity</h2>
+                    <BrandInstances>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         {can('monitoring.summary.view') && (
                             <TrafficCards diagnostics={can('monitoring.diagnostics.view')} />
                         )}
                         {can('monitoring.diagnostics.view') && <SupplierCalls />}
                     </div>
+                    </BrandInstances>
                 </section>
             )}
         </>

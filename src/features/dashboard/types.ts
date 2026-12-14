@@ -8,6 +8,7 @@
  */
 export interface DashboardStats {
     totalBookings: number;
+    salesByCurrency?: { currency: string; amount: string }[];
     totalRevenue:  number;
     activeUsers:   number;
     hotelDeals:    number;

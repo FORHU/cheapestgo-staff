@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, http } from '@/shared/lib/http';
 import { useSession } from '@/shared/auth/useSession';
+import { useInstanceBrand } from '@/shared/nav/BrandScope';
 import { sectionFor } from '@/shared/nav/sections';
 import { Button } from '@/shared/components/ui/button';
 import { Gate, GridTable, date } from '@/features/monitoring/Controls';
@@ -26,9 +27,9 @@ type Job = {
 };
 type Screens = {
     reviews: { rows: Review[]; next: string | null };
-    suppliers: { calls: Call[] };
-    travelgatex: { calls: Call[]; configured: boolean; context: string };
-    duffel: { calls: Call[]; configured: boolean; balances: { currency: string; available: number }[] | null };
+    suppliers: { recentCalls?: Call[]; calls: Call[] };
+    travelgatex: { recentCalls?: Call[]; calls: Call[]; configured: boolean; context: string };
+    duffel: { recentCalls?: Call[]; calls: Call[]; configured: boolean; balances: { currency: string; available: number }[] | null };
     mobile: { versions: { platform: string | null; version: string | null; devices: number; last: string | null }[] };
     communication: { transport: string; configured: boolean; html: string };
     crons: { jobs: Job[] };
@@ -52,12 +53,16 @@ function Read<K extends OperationsSlug>({
     children: (data: Screens[K]) => ReactNode;
 }) {
     const { user } = useSession();
+    const brand = useInstanceBrand();
+    const params = new URLSearchParams(query);
+    if (brand !== 'All') params.set('brand', brand);
+    const search = params.size ? '?' + params : '';
     const result = useQuery({
-        queryKey: ['operations', user?.id, view, query],
+        queryKey: ['operations', user?.id, view, search],
         enabled: !!user,
         retry: false,
         gcTime: 0,
-        queryFn: ({ signal }) => http.get<Screens[K]>(`/admin/operations/${view}${query}`, signal, 'no-store'),
+        queryFn: ({ signal }) => http.get<Screens[K]>(`/admin/operations/${view}${search}`, signal, 'no-store'),
     });
     return (
         <>
@@ -66,7 +71,8 @@ function Read<K extends OperationsSlug>({
             </Button>
             {result.isError ? (
                 <p role="alert">
-                    {result.error instanceof ApiError && [401, 403].includes(result.error.status)
+                    {result.error instanceof ApiError && result.error.code === 'BRAND_SOURCE_UNAVAILABLE' ? result.error.message :
+                     result.error instanceof ApiError && [401, 403].includes(result.error.status)
                         ? 'Access to this section was refused.'
                         : 'This data source is unavailable. Refresh to try again.'}
                 </p>
@@ -79,13 +85,21 @@ function Read<K extends OperationsSlug>({
     );
 }
 
-function Calls({ rows }: { rows: Call[] }) {
+function SupplierActivity({ calls, recentCalls }: { calls: Call[]; recentCalls?: Call[] }) {
+    const source = useInstanceBrand();
+    return <>
+        {recentCalls && <Calls rows={recentCalls} live />}
+        {source === 'All' && <Calls rows={calls} />}
+    </>;
+}
+
+function Calls({ rows, live = false }: { rows: Call[]; live?: boolean }) {
     const { can } = useSession();
     return (
         <div>
-            <h2 className="mb-2 font-semibold">Latest recorded supplier calls (up to 50)</h2>
-            {rows.length > 0 && <p className="mb-3 text-sm text-muted-foreground">
-                Most recent stored call · {date(rows[0].created_at)}. This list has no date limit.
+            <h2 className="mb-2 font-semibold">{live ? 'Recent calls on this API' : 'Latest recorded supplier calls (up to 50)'}</h2>
+            {!live && rows.length > 0 && <p className="mb-3 text-sm text-muted-foreground">
+                Most recent stored call · {date(rows[0].created_at)}. This shared history has no date limit.
             </p>}
             {rows.some(r => r.response_status === 429) && <p className="mb-3 text-sm">
                 A supplier returned 429 when its request limit was reached. The time shown is when it happened.
@@ -212,7 +226,7 @@ function Communication() {
 
 const screens: Record<OperationsSlug, () => ReactNode> = {
     reviews: Reviews,
-    suppliers: () => <Read view="suppliers">{(data) => <Calls rows={data.calls} />}</Read>,
+    suppliers: () => <Read view="suppliers">{(data) => <SupplierActivity {...data} />}</Read>,
     travelgatex: () => (
         <Read view="travelgatex">
             {(data) => (
@@ -220,7 +234,7 @@ const screens: Record<OperationsSlug, () => ReactNode> = {
                     <p>
                         API credentials · {data.configured ? 'Configured' : 'Unconfigured'} · Context · {data.context}
                     </p>
-                    <Calls rows={data.calls} />
+                    <SupplierActivity {...data} />
                 </>
             )}
         </Read>
@@ -243,7 +257,7 @@ const screens: Record<OperationsSlug, () => ReactNode> = {
                                 : 'Duffel credentials are unconfigured.'}
                         </p>
                     )}
-                    <Calls rows={data.calls} />
+                    <SupplierActivity {...data} />
                 </>
             )}
         </Read>
