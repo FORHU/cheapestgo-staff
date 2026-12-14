@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import Link from 'next/link';
+import { incidentLabel, useOpenIncidents } from './incidentFeed';
 import { useSession } from '@/shared/auth/useSession';
 import {
     Controls,
@@ -202,6 +203,7 @@ export function Alerts({ view }: { view: 'incidents' | 'rules' }) {
     );
 }
 function AlertList({ view }: { view: 'incidents' | 'rules' }) {
+    const recorded = useOpenIncidents(view === 'incidents');
     const opt = useWindow(),
         q = useMonitor<{
             rows: { name: string; state: string; severity?: string; time?: string }[];
@@ -211,7 +213,18 @@ function AlertList({ view }: { view: 'incidents' | 'rules' }) {
     return (
         <section className="console-page">
             <h1>{view === 'rules' ? 'Alert rules' : 'Alerts & Incidents'}</h1>
-            <RefreshControls refresh={opt.refresh} setRefresh={opt.setRefresh} onRefresh={() => void q.refetch()} />
+            {view === 'incidents' && <section id="open-incidents" className={panel}>
+                <h2 className="mb-3 font-semibold">Open incidents</h2>
+                {recorded.isError ? <p role="status">Recorded incidents are unavailable.</p> : recorded.data ?
+                    <GridTable headers={['Incident', 'Service', 'Severity', 'State', 'Started']}
+                        rows={(recorded.data.rows ?? []).filter(r => r.alertname).map(r => [incidentLabel(r.alertname), r.service, incidentLabel(r.severity), incidentLabel(r.status), date(r.first_seen)])}
+                        empty="No open incidents recorded." /> : <p>Loading incidents…</p>}
+            </section>}
+            {view === 'incidents' && <h2 id="live-alerts" className="section-title">Live alerts</h2>}
+            <RefreshControls refresh={opt.refresh} setRefresh={opt.setRefresh} onRefresh={() => {
+                void q.refetch();
+                if (view === 'incidents') void recorded.refetch();
+            }} />
             {q.isError ? (
                 <Problem error={q.error} />
             ) : q.data ? (

@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { RankedBars } from './ReportCharts';
 import { periodLabel as period, reportDate as date, type ChatActivity } from './reports';
 
-const topics: Record<string, string> = {
+export const topicLabels: Record<string, string> = {
     confirmation: 'Booking confirmations',
     refunds: 'Refunds',
     changes: 'Booking changes and cancellations',
@@ -129,7 +129,7 @@ export function ChatCharts({ activity }: { activity?: ChatActivity }) {
     const unknown = activity.topics.find((t) => t.key === 'unclassified')?.count ?? 0;
     const issues = activity.topics
         .filter((t) => t.key !== 'unclassified')
-        .map((t) => ({ label: topics[t.key] ?? t.key, value: t.count }));
+        .map((t) => ({ label: topicLabels[t.key] ?? t.key, value: t.count }));
     return (
         <div className="grid items-start gap-4 lg:grid-cols-[1.2fr_1fr]">
             <figure className="surface p-5 sm:p-6">
@@ -144,7 +144,7 @@ export function ChatCharts({ activity }: { activity?: ChatActivity }) {
                 <VolumeChart {...activity} />
             </figure>
             <figure className="surface p-5 sm:p-6">
-                <figcaption className="section-title">Common issues</figcaption>
+                <figcaption id="common-issues" className="section-title">Common issues</figcaption>
                 <p className="mb-5 mt-2 text-sm text-muted-foreground">
                     Number of chats about each issue. A chat can cover more than one issue.
                 </p>
