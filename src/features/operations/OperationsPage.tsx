@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, http } from '@/shared/lib/http';
 import { useSession } from '@/shared/auth/useSession';
@@ -8,7 +9,7 @@ import { sectionFor } from '@/shared/nav/sections';
 import { Button } from '@/shared/components/ui/button';
 import { Gate, GridTable, date } from '@/features/monitoring/Controls';
 
-type Call = { provider: string; response_status: number | null; duration_ms: number; created_at: string | null };
+type Call = { provider: string; response_status: number | null; duration_ms: number; created_at: string | null; operation?: string | null };
 type Review = {
     id: string;
     hotel_id: string;
@@ -79,15 +80,24 @@ function Read<K extends OperationsSlug>({
 }
 
 function Calls({ rows }: { rows: Call[] }) {
+    const { can } = useSession();
     return (
         <div>
             <h2 className="mb-2 font-semibold">Latest recorded supplier calls (up to 50)</h2>
+            {rows.length > 0 && <p className="mb-3 text-sm text-muted-foreground">
+                Most recent stored call · {date(rows[0].created_at)}. This list has no date limit.
+            </p>}
+            {rows.some(r => r.response_status === 429) && <p className="mb-3 text-sm">
+                A supplier returned 429 when its request limit was reached. The time shown is when it happened.
+            </p>}
+            {can('monitoring.diagnostics.view') && <Link href="/monitoring/integrations" className="mb-3 inline-block text-sm text-primary underline">Review recent supplier traffic</Link>}
             <GridTable
-                headers={['Observed', 'Supplier', 'HTTP status', 'Duration']}
+                headers={['Observed', 'Supplier', 'Operation', 'HTTP status', 'Duration']}
                 rows={rows.map((r) => [
                     date(r.created_at),
                     r.provider,
-                    r.response_status ?? 'Unknown',
+                    r.operation ?? 'Unspecified',
+                    r.response_status === 429 ? '429 · Supplier rate limit reached' : r.response_status ?? 'Unknown',
                     r.duration_ms + ' ms',
                 ])}
                 empty="No supplier calls have been recorded."

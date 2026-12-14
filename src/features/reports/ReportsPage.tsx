@@ -45,15 +45,15 @@ const sourceLabels: Record<string, string> = {
     support_conversations: 'Support chat',
 };
 
-export function ReportsPage({ initial }: { initial: Report }) {
+export function ReportsPage({ initial, report = initial }: { initial: Report; report?: Report }) {
     const { loading, can, user } = useSession();
     if (loading) return null;
     if (!user || !can('reports.view')) return <p className="console-page">This account cannot view reports.</p>;
-    return <Viewer key={user.id} userId={user.id} initial={initial} />;
+    return <Viewer key={user.id + report} userId={user.id} initial={initial} selectedReport={report} />;
 }
 
-function Viewer({ userId, initial }: { userId: string; initial: Report }) {
-    const [report, setReport] = useState(initial);
+function Viewer({ userId, initial, selectedReport }: { userId: string; initial: Report; selectedReport: Report }) {
+    const [report, setReport] = useState(selectedReport);
     const [filters, setFilters] = useState(initialFilters);
     const [draft, setDraft] = useState(filters);
     const [selected, select] = useState<{ group: Group; asOf: string } | null>(null);
