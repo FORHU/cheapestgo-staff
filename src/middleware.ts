@@ -23,7 +23,16 @@ export function middleware(req: NextRequest) {
     // The image receives its upstream at startup. next.config rewrites would freeze it at build time.
     // Keep auth and MFA cookies on the console origin and forward API responses, including 401s.
     if (pathname === '/api/v2' || pathname.startsWith('/api/v2/')) {
-        const target = new URL(process.env.API_ORIGIN ?? 'http://localhost:4000/api/v2');
+        // Shared records stay on the primary. Live readings and brand configuration belong to each API.
+        const airangGo = req.method === 'GET' && req.nextUrl.searchParams.get('brand') === 'AirangGo' &&
+            pathname !== '/api/v2/admin/monitoring/incidents/history' &&
+            /^\/api\/v2\/admin\/(?:monitoring\/|operations\/(?:communication|settings|suppliers|duffel|travelgatex)$|bookings\/flight_bookings\/[^/]+\/duffel-order$)/.test(pathname);
+        if (airangGo && !process.env.AIRANGGO_API_ORIGIN) {
+            return NextResponse.json({ error: 'BRAND_SOURCE_UNAVAILABLE', message: 'The AirangGo API is unavailable in this environment.' },
+                { status: 503, headers: { 'Cache-Control': 'no-store' } });
+        }
+        const origin = airangGo ? process.env.AIRANGGO_API_ORIGIN : process.env.API_ORIGIN;
+        const target = new URL(origin ?? 'http://localhost:4000/api/v2');
         target.pathname = target.pathname.replace(/\/$/, '') + pathname.slice('/api/v2'.length);
         target.search = req.nextUrl.search;
         return NextResponse.rewrite(target);

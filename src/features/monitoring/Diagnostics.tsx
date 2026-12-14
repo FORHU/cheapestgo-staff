@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useInstanceBrand, useStaffBrand } from '@/shared/nav/BrandScope';
 import { useSearchParams } from 'next/navigation';
 import { useState, Suspense } from 'react';
 import { Button } from '@/shared/components/ui/button';
@@ -312,6 +313,9 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
 }
 type Group = { category: string; operation: string; kind: string; count: string; first: string; last: string };
 function Errors() {
+    const { brand } = useStaffBrand();
+    const source = useInstanceBrand();
+    const showStored = !(brand === 'All' && source === 'AirangGo');
     const opt = useWindow(),
         [page, setPage] = useState(1),
         [size, setSize] = useState(25),
@@ -377,7 +381,7 @@ function Errors() {
                             />
                         </>
                     )}
-                    {q.data.local && <h2 className="font-semibold">Stored error groups</h2>}
+                    {showStored && <>{q.data.local && <h2 className="font-semibold">Stored error groups</h2>}
                     <GridTable
                         headers={['Category', 'Operation', 'Error', 'Lifetime occurrences', 'First seen', 'Last seen']}
                         rows={q.data.rows.map((r) => [
@@ -400,7 +404,7 @@ function Errors() {
                             setEnd(String(q.data.end));
                             setPage(n);
                         }}
-                    />
+                    /></>}
                 </>
             ) : (
                 <p>Loading groups…</p>

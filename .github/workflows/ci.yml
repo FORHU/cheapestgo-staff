@@ -40,3 +40,8 @@ jobs:
 
       - name: Browser tests
         run: pnpm test:e2e
+
+      - name: Both storefront API origins
+        run: pnpm exec playwright test --grep @two-brands
+        env:
+          AIRANGGO_API_ORIGIN: http://127.0.0.1:41220/upstream

@@ -1,8 +1,9 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
+import { useStaffBrand, useInstanceBrand } from '@/shared/nav/BrandScope';
 import { incidentLabel, useOpenIncidents } from './incidentFeed';
 import { useSession } from '@/shared/auth/useSession';
 import {
@@ -207,7 +208,10 @@ export function Alerts({ view }: { view: 'incidents' | 'rules' }) {
 function AlertList({ view }: { view: 'incidents' | 'rules' }) {
     const [incidentPage, setIncidentPage] = useState(1);
     const opt = useWindow();
-    const recorded = useOpenIncidents(view === 'incidents', incidentPage, opt.refresh);
+    const { brand } = useStaffBrand();
+    const instance = useInstanceBrand();
+    const showRecords = view === 'incidents' && !(brand === 'All' && instance === 'AirangGo');
+    const recorded = useOpenIncidents(showRecords, incidentPage, opt.refresh);
     const q = useMonitor<{
         rows: { name: string; state: string; severity?: string; time?: string }[];
         total?: number;
@@ -216,7 +220,7 @@ function AlertList({ view }: { view: 'incidents' | 'rules' }) {
     return (
         <section className="console-page">
             <h1>{view === 'rules' ? 'Alert rules' : 'Alerts & Incidents'}</h1>
-            {view === 'incidents' && (
+            {showRecords && (
                 <section id="open-incidents" className={panel}>
                     <h2 className="mb-3 font-semibold">Open incidents</h2>
                     {recorded.isError ? (

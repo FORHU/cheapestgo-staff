@@ -33,7 +33,7 @@ export function BookingsTable({ rows }: { rows: AdminBooking[] }) {
                                                     className="flex max-w-full items-center gap-1 rounded text-left font-semibold text-primary hover:underline">
                                                     <span className="break-all">{reference}</span><ChevronRight size={13} aria-hidden />
                                                 </button> : <strong className="break-all">{reference}</strong>}
-                                                <p className="mt-0.5 text-xs text-muted-foreground">{label} · {booked(b.createdAt)}</p>
+                                                <p className="mt-0.5 text-xs text-muted-foreground">{label} · {booked(b.createdAt)}{b.brand && ' · ' + (b.brand === 'Unattributed' ? 'Brand unknown' : b.brand)}</p>
                                             </div>
                                         </div>
                                     </td>

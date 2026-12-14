@@ -1,5 +1,6 @@
 import { correlatedError } from './client-monitoring';
 import { env } from '@/shared/lib/env';
+import { scopedRead } from './brandScope';
 
 /**
  * Every call carries the session cookie through the same-origin API proxy.
@@ -30,7 +31,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const http = {
-    get:  <T>(path: string, signal?: AbortSignal, cache?: RequestCache) => request<T>(path, { signal, cache }),
+    get:  <T>(path: string, signal?: AbortSignal, cache?: RequestCache) => request<T>(scopedRead(path), { signal, cache }),
     post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }),
     delete: (path: string) => request<void>(path, { method: 'DELETE' }),
 };

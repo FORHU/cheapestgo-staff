@@ -1,5 +1,6 @@
-﻿'use client';
+'use client';
 
+import { useInstanceBrand } from '@/shared/nav/BrandScope';
 import { useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -131,6 +132,7 @@ export function Jobs() {
     );
 }
 function JobContent() {
+    const source = useInstanceBrand();
     const opt = useWindow(),
         [page, setPage] = useState(1),
         [size, setSize] = useState(25),
@@ -164,7 +166,7 @@ function JobContent() {
                 <p>Loading job history…</p>
             ) : (
                 <>
-                    <div>
+                    {source !== 'AirangGo' && <div>
                         <h2 className="mb-2 font-semibold">Supercronic schedule</h2>
                         <GridTable
                             headers={[
@@ -190,7 +192,7 @@ function JobContent() {
                                 number(j.last?.duration_ms, ' ms'),
                             ])}
                         />
-                    </div>
+                    </div>}
                     <div>
                         <h2 className="mb-2 font-semibold">Recorded attempts</h2>
                         <LocalCoverage source={q.data.local} />
