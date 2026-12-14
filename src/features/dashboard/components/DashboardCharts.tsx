@@ -154,16 +154,12 @@ function ReportCard({ report, filters, userId }: { report: Report; filters: Filt
     } else {
         const rows = byCount(data.groups, (g) => (report === 'suppliers' ? g.supplier : readable(g.segment)));
         const total = data.groups.reduce((n, g) => n + g.count, 0);
+        const countLabels =
+            report === 'refunds' ? ['refund request', 'refund requests'] : ['booking or attempt', 'bookings and attempts'];
         content = (
             <>
                 <p className={note}>
-                    {number(total)}{' '}
-                    {report === 'refunds'
-                        ? total === 1
-                            ? 'refund request'
-                            : 'refund requests'
-                        : 'bookings and attempts'}{' '}
-                    · share of total
+                    {number(total)} {countLabels[total === 1 ? 0 : 1]} · share of total
                 </p>
                 <RankedBars rows={rows.slice(0, 4)} shareOf={total} />
                 {rows.length > 4 && <p className={note}>Showing the four largest groups</p>}
