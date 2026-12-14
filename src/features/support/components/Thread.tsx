@@ -6,7 +6,7 @@ import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
-import { useConversation, useInternalNotes, useResolve, useReturnToQueue } from '@/features/support/hooks/queries';
+import { useConversation, useInternalNotes, useResolve, useRetryTranslation, useReturnToQueue } from '@/features/support/hooks/queries';
 import { actionErrorMessage } from '@/features/support/lib/errors';
 import { NON_HUMAN_SENDERS, type SupportMessageView } from '@/features/support/types';
 import { Composer } from '@/features/support/components/Composer';
@@ -139,7 +139,7 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
                     followLatest.current = list.scrollHeight - list.clientHeight - list.scrollTop < 48;
                 }} className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-background p-4 sm:p-6">
                     {data.messages.length === 0 && <li className="text-center text-sm text-muted-foreground">No messages yet.</li>}
-                    {data.messages.map((m) => <li key={m.id}><Turn message={m} /></li>)}
+                    {data.messages.map((m) => <li key={m.id}><Turn message={m} conversationId={id} /></li>)}
                 </ol>
 
                 {mayAct ? <Composer conversationId={id} /> : <p className="flex items-center gap-2 border-t px-4 py-4 text-sm text-muted-foreground">
@@ -160,9 +160,12 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
  * what was said on our behalf before they took it over — and be able to correct it. That is a
  * rendering decision, so it belongs here and not in whatever ships the AI.
  */
-function Turn({ message }: { message: SupportMessageView }) {
+function Turn({ message, conversationId }: { message: SupportMessageView; conversationId: string }) {
     const fromCustomer = message.senderType === 'guest' || message.senderType === 'customer';
     const nonHuman     = NON_HUMAN_SENDERS.includes(message.senderType);
+    const english = fromCustomer && message.translatedLang === 'en' && message.translatedBody;
+    const missing = fromCustomer && !english && (message.needsEnglishTranslation ??
+        (message.translationStatus === 'untranslated' && message.translatedLang === 'en'));
 
     return (
         <div className={cn('w-fit max-w-[92%] space-y-1.5 sm:max-w-[85%]', fromCustomer ? 'mr-auto' : 'ml-auto')}>
@@ -179,7 +182,17 @@ function Turn({ message }: { message: SupportMessageView }) {
                 fromCustomer ? 'rounded-tl-sm bg-card' : 'rounded-tr-sm border-primary/15 bg-secondary',
                 nonHuman && 'border-assistant/40 bg-assistant/5',
             )}>
-                {message.body}
+                {english ? <>
+                    <span className="mb-1 block text-xs font-medium text-muted-foreground">English translation</span>
+                    <span lang="en">{english}</span>
+                    <details className="group mt-2 border-t pt-1.5">
+                        <summary className="w-fit rounded-sm text-xs font-medium text-primary">
+                            <span className="group-open:hidden">Show original</span>
+                            <span className="hidden group-open:inline">Hide original</span>
+                        </summary>
+                        <p dir="auto" className="mt-2">{message.body}</p>
+                    </details>
+                </> : <span dir="auto">{message.body}</span>}
             </div>
 
             {!!message.attachments?.length && <ul aria-label="Message attachments" className="space-y-1">
@@ -194,19 +207,27 @@ function Turn({ message }: { message: SupportMessageView }) {
                 </li>)}
             </ul>}
 
-            {/*
-              * The translation is stored beside the author's words and never recomputed on
-              * read, so what an Agent sees is what was shown to the customer — not a fresh
-              * rendering that may differ from the one the conversation actually contained.
-              */}
-            {message.translatedBody && (
-                <p className="rounded-md bg-muted px-4 py-2 text-xs wrap-anywhere text-muted-foreground">
+            {!english && message.translatedBody && (
+                <p lang={message.translatedLang ?? undefined} className="rounded-md bg-muted px-4 py-2 text-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground">
                     {message.translatedBody}
                 </p>
             )}
-            {message.translationStatus === 'pending' && (
-                <p className="text-xs text-muted-foreground">Translating…</p>
-            )}
+            {message.translationStatus === 'pending' ? (
+                <p role="status" className="text-xs text-muted-foreground">Translating…</p>
+            ) : missing && <TranslationAction conversationId={conversationId} message={message} />}
         </div>
     );
+}
+
+function TranslationAction({ conversationId, message }: { conversationId: string; message: SupportMessageView }) {
+    const retry = useRetryTranslation(conversationId);
+    const failed = message.translationStatus === 'untranslated' || retry.isError;
+    return <div className="flex flex-wrap items-center gap-x-2 text-xs">
+        <span role="status" className="text-muted-foreground">
+            {retry.isPending ? 'Translating into English…' : failed ? 'English translation unavailable.' : 'English translation needed.'}
+        </span>
+        <Button variant="link" size="sm" className="px-1" disabled={retry.isPending} onClick={() => retry.mutate(message.id)}>
+            {failed ? 'Retry translation' : 'Translate to English'}
+        </Button>
+    </div>;
 }
