@@ -59,7 +59,8 @@ test('standalone monitoring shows retained requests, their API spans, and the re
                             succeeded: 4,
                             failed: 1,
                             errorRate: 20,
-                            p95: 240,
+                            p95: 927.6,
+                            p99: 25019.4,
                             timeline: [
                                 { from: end - 60000, to: end - 30000, coverage: 'none', succeeded: 0, failed: 0 },
                                 { from: end - 30000, to: end, coverage: 'partial', succeeded: 4, failed: 1 },
@@ -97,7 +98,8 @@ test('standalone monitoring shows retained requests, their API spans, and the re
     await page.goto('/monitoring/overview');
     await expect(page.getByText('API responding · database ready')).toBeVisible();
     await expect(page.getByText('Process memory · 65 MiB')).toBeVisible();
-    await expect(page.getByText('95% of measured requests finished in about 240 ms or less.')).toBeVisible();
+    await expect(page.locator('dt').filter({ hasText: '95 in 100' }).locator('+ dd')).toHaveText('0.93 s');
+    await expect(page.locator('dt').filter({ hasText: '99 in 100' }).locator('+ dd')).toHaveText('25.02 s');
     const intervals = page.getByRole('group', { name: 'Traffic intervals' }).getByRole('button');
     await intervals.first().click();
     await expect(page.getByText(/· No retained history$/)).toBeVisible();

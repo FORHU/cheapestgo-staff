@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { number, panel } from './Controls';
+import { number, panel, responseTime } from './Controls';
 
 type Interval = { from: number; to: number; succeeded: number; failed: number; coverage: 'full' | 'partial' | 'none' };
 export type Traffic = {
@@ -116,14 +116,14 @@ export function TrafficCharts({ traffic }: { traffic: Traffic }) {
     const { total, succeeded, failed, timeline } = traffic;
     const durations = [
         { name: 'Average', value: traffic.average },
-        { name: '95th percentile', value: traffic.p95 },
-        { name: '99th percentile', value: traffic.p99 },
+        { name: '95 in 100 requests finish within', value: traffic.p95 },
+        { name: '99 in 100 requests finish within', value: traffic.p99 },
     ];
     const max = Math.max(1, ...durations.map((d) => d.value ?? 0));
     return (
         <div className="grid min-w-0 gap-4 lg:grid-cols-[3fr_2fr]">
             <section className={panel}>
-                <h3 className="text-sm font-medium">Request volume</h3>
+                <h3 className="text-sm font-medium">Requests to this service</h3>
                 <p className="mt-1 text-3xl font-semibold tabular-nums">{number(total)}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
                     <span>
@@ -151,12 +151,15 @@ export function TrafficCharts({ traffic }: { traffic: Traffic }) {
             </section>
             <section className={panel}>
                 <h3 className="font-semibold">Response time</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    How long this service took to answer a request in the selected period.
+                </p>
                 <dl className="mt-4 space-y-3">
                     {durations.map((d) => (
                         <div key={d.name}>
                             <div className="flex justify-between gap-2 text-sm">
                                 <dt>{d.name}</dt>
-                                <dd className="font-medium tabular-nums">{number(d.value, ' ms')}</dd>
+                                <dd className="shrink-0 font-medium tabular-nums">{responseTime(d.value)}</dd>
                             </div>
                             <div className="mt-1 h-1.5 rounded-sm bg-muted" aria-hidden="true">
                                 <div
@@ -167,11 +170,13 @@ export function TrafficCharts({ traffic }: { traffic: Traffic }) {
                         </div>
                     ))}
                 </dl>
-                {traffic.p95 != null && (
-                    <p className="mt-4 text-sm text-muted-foreground">
-                        95% of measured requests finished in about {number(traffic.p95, ' ms')} or less.
+                <details className="mt-4 text-sm">
+                    <summary className="text-primary">What do these times mean?</summary>
+                    <p className="mt-2 text-muted-foreground">
+                        The average includes every measured request. The 95th and 99th percentiles show how long nearly
+                        all requests took. The slowest 1% may take longer than both times.
                     </p>
-                )}
+                </details>
             </section>
         </div>
     );

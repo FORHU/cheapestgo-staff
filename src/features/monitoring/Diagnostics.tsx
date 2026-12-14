@@ -14,6 +14,7 @@ import {
     date,
     number,
     panel,
+    responseTime,
     useMonitor,
     useWindow,
 } from './Controls';
@@ -469,14 +470,14 @@ function Integrations() {
                             </div>,
                             r.failures,
                             number(r.failureRate, '%'),
-                            number(r.average, ' ms'),
+                            responseTime(r.average),
                             <details>
                                 <summary className="cursor-pointer text-primary">Call details</summary>
                                 <dl className="mt-2 min-w-48 space-y-1">
                                     {Object.entries({
                                         'Successful calls': number(r.successes),
                                         'Timed out': number(r.timeouts),
-                                        '95th percentile': number(r.p95, ' ms'),
+                                        '95 in 100 calls finish within': responseTime(r.p95),
                                         'Last success': date(r.success),
                                         'Last failure': date(r.failure),
                                         'Recent error codes': r.codes.join(', ') || 'None recorded',

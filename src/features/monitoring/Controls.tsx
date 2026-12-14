@@ -10,6 +10,11 @@ import { Button } from '@/shared/components/ui/button';
 export const panel = 'rounded-xl border bg-card p-4 sm:p-5';
 export const number = (n: number | null | undefined, unit = '') =>
     n == null ? 'No sample' : `${n.toLocaleString(undefined, { maximumFractionDigits: 1 })}${unit}`;
+export function responseTime(ms: number | null | undefined) {
+    if (ms == null) return 'No sample';
+    if (ms < 100) return number(ms, ' ms');
+    return `${(ms / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} s`;
+}
 export const date = (s: string | null | undefined) => (s ? new Date(s).toLocaleString() : 'No observation');
 export function Gate({ needs, children }: { needs: Permission; children: ReactNode }) {
     const { can, loading } = useSession();
