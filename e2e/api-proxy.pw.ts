@@ -37,7 +37,7 @@ test('reads live requests from both v2 APIs while keeping shared bookings on the
             if (url.pathname.endsWith('/bookings')) return res.end(JSON.stringify({ total: 0, bookings: [], page: 1, totalPages: 0 }));
             res.end('{}');
         });
-        server.listen(41219 + i, '127.0.0.1');
+        server.listen(31219 + i, '127.0.0.1');
         return server;
     });
     try {
@@ -45,7 +45,7 @@ test('reads live requests from both v2 APIs while keeping shared bookings on the
         // The staff host sends its public /api/v2 location straight to the primary API.
         await page.route(url => url.pathname.startsWith('/api/v2/'), async route => {
             const url = new URL(route.request().url());
-            const upstream = 'http://127.0.0.1:41219' + url.pathname.replace('/api/v2/', '/upstream/') + url.search;
+            const upstream = 'http://127.0.0.1:31219' + url.pathname.replace('/api/v2/', '/upstream/') + url.search;
             const response = await route.fetch({ url: upstream });
             await route.fulfill({ response });
         });
@@ -81,7 +81,7 @@ test('the built console forwards cookies and query strings to its runtime API or
         });
         res.end(JSON.stringify({ path: req.url, cookie: req.headers.cookie }));
     });
-    upstream.listen(41219, '127.0.0.1');
+    upstream.listen(31219, '127.0.0.1');
     try {
         await once(upstream, 'listening');
         const response = await page.request.get('/api/v2/auth/me?check=1', {
