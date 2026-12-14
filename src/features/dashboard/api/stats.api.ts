@@ -9,5 +9,5 @@ import type { DashboardStats } from '@/features/dashboard/types';
  * module in this app correctly does, would hand the screen `undefined` for all five fields.
  */
 export function fetchStats(): Promise<DashboardStats> {
-    return http.get<DashboardStats>('/admin/stats');
+    return http.get<DashboardStats>('/admin/stats?brand=All');
 }

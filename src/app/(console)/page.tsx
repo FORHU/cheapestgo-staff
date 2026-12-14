@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 
 import { landingFor } from '@/shared/nav/sections';
+import { useStaffBrand } from '@/shared/nav/BrandScope';
 import { useSession } from '@/shared/auth/useSession';
 import { ApiError } from '@/shared/lib/http';
 import { Button } from '@/shared/components/ui/button';
@@ -57,18 +58,20 @@ function WaitingQueue() {
 function Stats() {
     const { data, isPending, isFetching, isError, error, refetch } = useStats();
     const { can } = useSession();
+    const { brand } = useStaffBrand();
+    const title = brand === 'All' ? 'Platform totals' : brand + ' totals';
     const refused = error instanceof ApiError && (error.status === 401 || error.status === 403);
     const metrics = [
         { label: 'Bookings', value: data && count(data.totalBookings), icon: CalendarDays, href: can('bookings.view') ? '/bookings' : can('reports.view') ? '/analytics' : null },
-        { label: 'Revenue', value: data && money(data.totalRevenue, data.currency), unit: data?.currency, icon: Banknote, href: can('reports.view') ? '/revenue' : null },
-        { label: 'Registered accounts', value: data && count(data.activeUsers), icon: UsersRound, href: can('users.view') ? '/customers' : null },
-        { label: 'Hotel deals', value: data && count(data.hotelDeals), icon: BadgePercent, href: can('suppliers.view') ? '/deals' : null },
+        { label: 'Revenue', value: data && (data.salesByCurrency ? data.salesByCurrency.map(s => s.currency + ' ' + Number(s.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })).join(' · ') || 'No recorded sales' : money(data.totalRevenue, data.currency)), unit: data?.salesByCurrency ? undefined : data?.currency, icon: Banknote, href: can('reports.view') ? '/revenue' : null },
+        ...(brand === 'All' ? [{ label: 'Registered accounts', value: data && count(data.activeUsers), icon: UsersRound, href: can('users.view') ? '/customers' : null },
+        { label: 'Hotel deals', value: data && count(data.hotelDeals), icon: BadgePercent, href: can('suppliers.view') ? '/deals' : null }] : []),
     ];
 
     return (
-        <section aria-label="Platform totals" aria-busy={isFetching}>
+        <section aria-label={title} aria-busy={isFetching}>
             <header className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="meta-label text-muted-foreground">Platform totals</h2>
+                <h2 className="meta-label text-muted-foreground">{title}</h2>
                 <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => refetch()} disabled={isFetching}>
                     <RefreshCw className={isFetching ? 'animate-spin' : ''} />{isFetching ? 'Updating' : 'Refresh totals'}
                 </Button>

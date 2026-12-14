@@ -42,6 +42,7 @@ env:
   # The v2 API on the same docker network. Resolved by container name, so it survives
   # the API container being recreated with a different address.
   API_ORIGIN: http://cheapestgo-v2-api:4000/api/v2
+  AIRANGGO_API_ORIGIN: http://airanggo-v2-api:4000/api/v2
 
 jobs:
   deploy:
@@ -110,7 +111,7 @@ jobs:
             "aws ecr get-login-password --region ${{ env.AWS_REGION }} | docker login --username AWS --password-stdin ${REGISTRY}"
             "docker pull --platform linux/amd64 ${IMAGE}"
             "docker rm -f ${{ env.CONTAINER }} 2>/dev/null || true"
-            "docker run -d --name ${{ env.CONTAINER }} --restart unless-stopped --platform linux/amd64 --network ${{ env.NETWORK }} -e NODE_ENV=production -e DEPLOY_ENV=production -e API_ORIGIN=${{ env.API_ORIGIN }} -p 127.0.0.1:${{ env.HOST_PORT }}:${{ env.APP_PORT }} ${IMAGE}"
+            "docker run -d --name ${{ env.CONTAINER }} --restart unless-stopped --platform linux/amd64 --network ${{ env.NETWORK }} -e NODE_ENV=production -e DEPLOY_ENV=production -e API_ORIGIN=${{ env.API_ORIGIN }} -e AIRANGGO_API_ORIGIN=${{ env.AIRANGGO_API_ORIGIN }} -p 127.0.0.1:${{ env.HOST_PORT }}:${{ env.APP_PORT }} ${IMAGE}"
           )
 
           # jq builds the JSON so a quote inside any command cannot break it.

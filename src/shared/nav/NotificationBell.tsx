@@ -8,6 +8,7 @@ import { incidentLabel, useOpenIncidents } from '@/features/monitoring/incidentF
 import { useMonitor } from '@/features/monitoring/Controls';
 import { useDepartmentQueue } from '@/features/support/hooks/escalations';
 import { useInbox } from '@/features/support/hooks/queries';
+import { useStaffBrand } from './BrandScope';
 import { useSession } from '@/shared/auth/useSession';
 
 type Notice = { key: string; title: string; detail: string; href: string };
@@ -38,10 +39,13 @@ function Notifications({
     department: boolean;
 }) {
     const refresh = usePathname() === incidentPage ? 0 : 60_000;
+    const { brand, hasAirangGoApi } = useStaffBrand();
+    const both = brand === 'All' && hasAirangGoApi;
     const openIncidents = useOpenIncidents(incidents, 1, refresh);
     const live = useMonitor<{
         rows: { name: string; severity?: string; state: string; time?: string; provider?: string }[];
     }>('incidents', {}, refresh, incidents);
+    const otherLive = useMonitor<NonNullable<typeof live.data>>('incidents', { brand: 'AirangGo' }, refresh, incidents && both);
     const { can } = useSession();
     const queue = useInbox('unassigned', inbox, can('support.conversations.reply') ? false : 60_000);
     const escalations = useDepartmentQueue('open', 1, department);
@@ -94,14 +98,16 @@ function Notifications({
             detail: [incidentLabel(r.severity), r.service, incidentLabel(r.status)].filter(Boolean).join(' · '),
             href: incidentPage + '#open-incidents',
         });
-    for (const r of incidents ? (live.data?.rows ?? []) : []) {
-        if (!r.name) continue;
-        notices.push({
-            key: ['live', r.name, r.provider, live.data?.local?.started ?? r.time].join('/'),
-            title: r.name,
-            detail: [r.severity, 'Live check', r.state].filter(Boolean).join(' · '),
-            href: incidentPage + '#live-alerts',
-        });
+    for (const feed of both ? [live.data, otherLive.data] : [live.data]) {
+        for (const r of incidents ? (feed?.rows ?? []) : []) {
+            if (!r.name) continue;
+            notices.push({
+                key: ['live', feed?.local?.brand ?? brand, r.name, r.provider, feed?.local?.started ?? r.time].join('/'),
+                title: r.name,
+                detail: [feed?.local?.brand, r.severity, 'Live check', r.state].filter(Boolean).join(' · '),
+                href: incidentPage + '#live-alerts',
+            });
+        }
     }
     for (const r of department ? (escalations.data?.items ?? []) : [])
         notices.push({
@@ -119,11 +125,11 @@ function Notifications({
         });
     const unread = notices.filter((n) => !seen.includes(n.key)).length;
     const failed =
-        (incidents && (openIncidents.isError || live.isError)) ||
+        (incidents && (openIncidents.isError || live.isError || (both && otherLive.isError))) ||
         (inbox && queue.isError) ||
         (department && escalations.isError);
     const loading =
-        (incidents && (openIncidents.isPending || live.isPending)) ||
+        (incidents && (openIncidents.isPending || live.isPending || (both && otherLive.isPending))) ||
         (inbox && queue.isPending) ||
         (department && escalations.isPending);
     return (

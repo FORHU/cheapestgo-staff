@@ -20,7 +20,7 @@ test('overview opens the selected waiting conversation for a read-only staff mem
         if (req.url().endsWith(`/${id}/notes`)) noteRequests.push(req.url());
     });
     await staffSession(page, baseURL!, 'admin', ['dashboard.view', 'support.conversations.view', 'bookings.view']);
-    await page.route('**/api/v2/admin/stats', route => route.fulfill({ json: {
+    await page.route('**/api/v2/admin/stats?*', route => route.fulfill({ json: {
         totalBookings: 120, totalRevenue: 15000, currency: 'USD', activeUsers: 300, hotelDeals: 4,
     } }));
     await page.route('**/api/v2/admin/bookings?*', route => route.fulfill({ json: {

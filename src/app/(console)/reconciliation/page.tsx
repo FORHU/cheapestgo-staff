@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { useStaffBrand } from '@/shared/nav/BrandScope';
 import { useSession } from '@/shared/auth/useSession';
 import { ApiError } from '@/shared/lib/http';
 import { Button } from '@/shared/components/ui/button';
@@ -26,6 +27,7 @@ import { when } from '@/features/reconciliation/lib/format';
 const WINDOWS = [7, 30, 90] as const;
 
 export default function ReconciliationPage() {
+    const { brand } = useStaffBrand();
     const { can, loading: sessionLoading } = useSession();
 
     const [windowDays, setWindowDays] = useState<number>(30);
@@ -140,7 +142,7 @@ export default function ReconciliationPage() {
                         />
                     )}
 
-                    <section className="space-y-3">
+                    {brand === 'All' && <section className="space-y-3">
                         <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                             Hotel bookings with no brand — {data.missingBrand.total.toLocaleString()}
                         </h2>
@@ -168,7 +170,7 @@ export default function ReconciliationPage() {
                                 ))}
                             </ul>
                         )}
-                    </section>
+                    </section>}
                 </div>
             )}
         </div>
