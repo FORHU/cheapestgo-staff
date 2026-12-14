@@ -25,7 +25,7 @@ function ConsoleShell({ children }: { children: React.ReactNode }) {
     const { brand, select } = useStaffBrand();
     const instancePage = /^\/monitoring\/(overview|apis|logs|infrastructure|integrations|traces|rules)(?:\/|$)/.test(pathname) ||
         ['/communication', '/settings'].includes(pathname);
-    const mixedPage = ['/monitoring/jobs','/monitoring/errors','/monitoring/incidents','/suppliers','/duffel','/travelgatex'].includes(pathname);
+    const mixedPage = ['/monitoring/jobs','/monitoring/errors','/monitoring/incidents','/suppliers','/duffel'].includes(pathname);
     const sharedPage = ['/users', '/deals', '/destinations', '/golf', '/reviews', '/crons'].includes(pathname);
     const router = useRouter();
     const queryClient = useQueryClient();
