@@ -18,6 +18,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
         <html lang="en" suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: `try{var theme=localStorage.getItem('staff-appearance');if(theme==='light'||theme==='dark')document.documentElement.dataset.appearance=theme}catch{}` }} />
+            </head>
             <body className="min-h-dvh antialiased">
                 <ClientMonitoring />
                 <Providers>{children}</Providers>

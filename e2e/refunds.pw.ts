@@ -168,6 +168,7 @@ test('finance requests from a booking, approves, executes, sees a failure and re
     await page.getByLabel('Reason', { exact: true }).fill(row.reason);
     await page.getByRole('button', { name: 'Submit request' }).click();
     await expect(page.getByText('Refund requested. Awaiting approval.')).toBeVisible();
+    await page.getByRole('button', { name: 'Close booking details' }).click();
     await page.getByRole('link', { name: 'Refunds', exact: true }).click();
     const approve = page.getByRole('button', { name: 'Approve refund', exact: true });
     await approve.click();

@@ -6,7 +6,7 @@ export function Brand() {
         <span className="flex items-center gap-2.5">
             <Image src={mark} alt="" width={36} height={36} unoptimized />
             <span className="text-[25px] leading-none tracking-[-0.06em]">
-                cheapest<strong className="font-bold text-[#60a5fa]">Go</strong>
+                cheapest<strong className="font-bold text-primary">Go</strong>
             </span>
         </span>
     );

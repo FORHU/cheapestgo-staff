@@ -3,14 +3,14 @@
 /* The same alabaster, obsidian and route blue used by the storefront. */
 :root {
   color-scheme: light dark;
-  --background: light-dark(#f8fafc, #020617);
+  --background: light-dark(#f1f4f8, #0b1320);
   --foreground: light-dark(#0f172a, #f1f5f9);
-  --card: light-dark(white, #0f172a);
+  --card: light-dark(#ffffff, #142031);
   --primary: light-dark(#2563eb, #60a5fa);
   --primary-foreground: light-dark(white, #0b1529);
   --secondary: light-dark(#eff6ff, #192e50);
   --secondary-foreground: light-dark(#1d4ed8, #bfdbfe);
-  --muted: light-dark(#f1f5f9, #1c293e);
+  --muted: light-dark(#eef2f6, #1c2a3b);
   --muted-foreground: light-dark(#50617a, #a5b4c8);
   --accent: light-dark(#eaf1fc, #23334b);
   --destructive: light-dark(#be123c, #fda4af);
@@ -19,7 +19,11 @@
   --urgency-soon: light-dark(#925006, #fbbf24);
   --assistant: light-dark(#0f766e, #5eead4);
   --positive: light-dark(#047857, #6ee7b7);
+  --rail: light-dark(#f9fbfe, #101b2b);
+  --surface-shadow: 0 2px 6px light-dark(#2545690b, #0002);
 }
+:root[data-appearance="light"] { color-scheme: light; }
+:root[data-appearance="dark"] { color-scheme: dark; }
 
 @theme inline {
   --font-sans: "Segoe UI", system-ui, sans-serif;
@@ -68,11 +72,27 @@
   .console-page th { @apply bg-muted/70 py-3; }
   .console-page td { @apply py-3; }
   .console-page footer { @apply flex-wrap; }
-  .surface { @apply min-w-0 overflow-hidden rounded-xl border bg-card; }
-  .staff-field { @apply h-10 rounded-md border border-input bg-background px-3 text-sm; }
+  .surface { @apply min-w-0 overflow-hidden rounded-xl border bg-card; box-shadow: var(--surface-shadow); }
+  .staff-field { @apply h-10 rounded-lg border border-input bg-card px-3 text-sm transition-colors hover:border-muted-foreground/60 focus-visible:border-primary; }
   .section-title { @apply text-lg leading-tight font-semibold tracking-tight; }
   .meta-label { @apply text-[11px] font-semibold tracking-[0.1em] uppercase; }
   .icon-tile { @apply flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground; }
-  .side-rail { color-scheme: dark; background: #0f1c31; color: #f1f5f9; }
-  .side-rail :focus-visible { outline-color: #93c5fd; }
+  .side-rail { background: var(--rail); @apply border-r text-foreground; }
+  .booking-drawer dt { @apply mb-1 text-xs font-medium text-muted-foreground; }
+  @media (max-width: 47.99rem) {
+    .booking-list thead { @apply sr-only; }
+    .booking-list, .booking-list tbody { display: block; }
+    .booking-list tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "reference status" "trip trip" "customer amount";
+      @apply gap-x-2 gap-y-3 border-t px-4 py-4;
+    }
+    .booking-list td { @apply p-0; }
+    .booking-ref { grid-area: reference; }
+    .booking-trip { grid-area: trip; }
+    .booking-state { grid-area: status; @apply text-right; }
+    .booking-customer { grid-area: customer; @apply text-muted-foreground; }
+    .booking-amount { grid-area: amount; }
+  }
 }
