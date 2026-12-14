@@ -53,6 +53,7 @@ export interface SupportMessageView {
     translatedBody:    string | null;
     translatedLang:    string | null;
     translationStatus: 'pending' | 'translated' | 'untranslated' | null;
+    needsEnglishTranslation?: boolean;
     createdAt:  string;
     attachments?: SupportAttachmentView[];
 }

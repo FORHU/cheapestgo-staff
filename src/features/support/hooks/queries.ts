@@ -30,6 +30,19 @@ export function useConversation(id: string | null) {
         queryFn:  ({ signal }) => api.fetchConversation(id!, signal),
         enabled:  id !== null,
         staleTime: 5 * 60_000,
+        refetchOnWindowFocus: 'always',
+        refetchInterval: query => query.state.data?.messages.some(m =>
+            m.translationStatus === 'pending' ||
+            (m.needsEnglishTranslation && !m.translationStatus && Date.now() - Date.parse(m.createdAt) < 60_000)
+        ) ? 4_000 : false,
+    });
+}
+
+export function useRetryTranslation(conversationId: string) {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: (messageId: string) => api.retryCustomerTranslation(conversationId, messageId),
+        onSettled: () => client.invalidateQueries({ queryKey: deskKeys.conversation(conversationId) }),
     });
 }
 
