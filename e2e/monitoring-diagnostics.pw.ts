@@ -53,7 +53,7 @@ test('reader follows a failed request from Overview to its trace and correlated 
     await page.getByLabel('Request service').selectOption('cheapestgo-api');
     await page.getByLabel('Time range').selectOption('15m');
     await page.getByRole('link', { name: 'Investigate failed requests' }).click();
-    await expect(page.getByRole('cell', { name: '429', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '429 · Too many requests', exact: true })).toBeVisible();
     expect(Object.fromEntries(queried.find((url) => url.pathname.endsWith('/apis'))!.searchParams)).toMatchObject({
         status: 'failed', range: '15m', service: 'cheapestgo-api', end: String(end),
     });

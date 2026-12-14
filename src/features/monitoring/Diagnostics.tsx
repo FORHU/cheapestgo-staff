@@ -14,6 +14,7 @@ import {
     date,
     number,
     panel,
+    responseTime,
     useMonitor,
     useWindow,
 } from './Controls';
@@ -38,10 +39,45 @@ type Event = {
     workflow: string | null;
     provider: string | null;
     code: string | null;
+    attempt?: string | null;
+    business?: string | null;
+    delivery?: string | null;
+    outcome?: string | null;
 };
-type EventPage = { rows: Event[]; total: number; end: number; limited: boolean };
+type EventPage = { rows: Event[]; total: number; pageSize?: number; end: number; limited: boolean };
 const link = 'break-all text-primary underline';
 const filterNames = ['search', 'endpoint', 'method', 'status', 'severity', 'category', 'trace'] as const;
+function responseMeaning(status: number) {
+    const known: Record<number, string> = {
+        200: 'OK',
+        201: 'Created',
+        204: 'No content',
+        304: 'Unchanged',
+        400: 'Invalid request',
+        401: 'Sign-in required',
+        403: 'Access denied',
+        404: 'Resource not found',
+        409: 'Conflict',
+        422: 'Validation failed',
+        429: 'Too many requests',
+        500: 'Internal server error',
+        502: 'Bad gateway',
+        503: 'Service unavailable',
+        504: 'Gateway timeout',
+    };
+    return (
+        known[status] ??
+        (status >= 500
+            ? 'Server error'
+            : status >= 400
+              ? 'Request error'
+              : status >= 300
+                ? 'Redirect'
+                : status >= 200
+                  ? 'Success'
+                  : 'Informational')
+    );
+}
 function eventDetail(r: Event, range: string, end: number) {
     return (
         <details>
@@ -49,6 +85,9 @@ function eventDetail(r: Event, range: string, end: number) {
             <dl className="mt-2 min-w-48 space-y-1">
                 {Object.entries({
                     Time: date(r.time),
+                    Operation: [r.method, r.endpoint].filter(Boolean).join(' ') || null,
+                    'HTTP response': r.status == null ? null : `${r.status} · ${responseMeaning(r.status)}`,
+                    'Time taken': r.duration == null ? null : number(r.duration, ' ms'),
                     Service: r.service,
                     Environment: r.environment,
                     Severity: r.severity,
@@ -61,6 +100,10 @@ function eventDetail(r: Event, range: string, end: number) {
                     'Stack location': r.site,
                     Provider: r.provider,
                     'Provider code': r.code,
+                    'Supplier attempt ID': r.attempt,
+                    'Supplier result': r.business,
+                    'Delivery ID': r.delivery,
+                    'Job outcome': r.outcome,
                 })
                     .filter(([, v]) => v != null)
                     .map(([k, v]) => (
@@ -88,6 +131,7 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
         [filters, setFilters] = useState(initial),
         [sort, setSort] = useState('newest');
     const [page, setPage] = useState(1),
+        [size, setSize] = useState(25),
         [end, setEnd] = useState(params.get('end') ?? '');
     const reset = () => {
         setPage(1);
@@ -95,7 +139,15 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
     };
     const query = useMonitor<EventPage>(
         view,
-        { ...filters, range: opt.range, service: opt.service, sort, page: String(page), end },
+        {
+            ...filters,
+            range: opt.range,
+            service: opt.service,
+            sort,
+            page: String(page),
+            pageSize: size === 25 ? '' : String(size),
+            end,
+        },
         end ? 0 : opt.refresh,
     );
     const rows = query.data?.rows ?? [],
@@ -202,27 +254,8 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                     <GridTable
                         headers={
                             view === 'apis'
-                                ? [
-                                      'Time',
-                                      'Method',
-                                      'Endpoint',
-                                      'Status',
-                                      'Duration',
-                                      'Request ID',
-                                      'Trace ID',
-                                      'Error',
-                                      'Details',
-                                  ]
-                                : [
-                                      'Time',
-                                      'Severity',
-                                      'Service',
-                                      'Environment',
-                                      'Message',
-                                      'Request ID',
-                                      'Trace',
-                                      'Details',
-                                  ]
+                                ? ['Time', 'Method', 'Endpoint', 'Status', 'Duration', 'Trace', 'Details']
+                                : ['Time', 'Severity', 'Service', 'Message', 'Trace', 'Details']
                         }
                         rows={rows.map((r) =>
                             view === 'apis'
@@ -230,24 +263,25 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                                       date(r.time),
                                       r.method,
                                       r.endpoint,
-                                      r.status,
+                                      r.status == null ? null : (
+                                          <span
+                                              title={responseMeaning(r.status)}
+                                              className={
+                                                  r.status >= 400 ? 'font-semibold text-destructive' : 'tabular-nums'
+                                              }
+                                          >
+                                              {r.status} · {responseMeaning(r.status)}
+                                          </span>
+                                      ),
                                       number(r.duration, ' ms'),
-                                      r.requestId,
-                                      <>
-                                          {r.traceId}
-                                          <br />
-                                          {traceLink(r, opt.range, until)}
-                                      </>,
-                                      r.kind ?? r.category,
+                                      traceLink(r, opt.range, until),
                                       eventDetail(r, opt.range, until),
                                   ]
                                 : [
                                       date(r.time),
                                       r.severity,
                                       r.service,
-                                      r.environment,
                                       r.event,
-                                      r.requestId,
                                       traceLink(r, opt.range, until),
                                       eventDetail(r, opt.range, until),
                                   ],
@@ -255,8 +289,11 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                     />
                     <Pager
                         page={page}
-                        more={page * 25 < query.data.total}
-                        onPage={(p) => {
+                        total={query.data.total}
+                        count={rows.length}
+                        pageSize={query.data.pageSize}
+                        onPage={(p, nextSize) => {
+                            setSize(nextSize);
                             opt.setRefresh(0);
                             setEnd(String(until));
                             setPage(p);
@@ -271,14 +308,27 @@ type Group = { category: string; operation: string; kind: string; count: string;
 function Errors() {
     const opt = useWindow(),
         [page, setPage] = useState(1),
+        [size, setSize] = useState(25),
         [end, setEnd] = useState(''),
         [sort, setSort] = useState('newest');
     const q = useMonitor<{
         rows: Group[];
+        pageSize?: number;
         hasMore: boolean;
         end: number;
         recentErrors?: (Pick<Group, 'operation' | 'kind' | 'last'> & { count: number })[];
-    }>('errors', { range: opt.range, service: opt.service, page: String(page), sort, end }, end ? 0 : opt.refresh);
+    }>(
+        'errors',
+        {
+            range: opt.range,
+            service: opt.service,
+            page: String(page),
+            pageSize: size === 25 ? '' : String(size),
+            sort,
+            end,
+        },
+        end ? 0 : opt.refresh,
+    );
     const reset = () => {
         setEnd('');
         setPage(1);
@@ -336,7 +386,10 @@ function Errors() {
                     <Pager
                         page={page}
                         more={q.data.hasMore}
-                        onPage={(n) => {
+                        count={q.data.rows.length}
+                        pageSize={q.data.pageSize}
+                        onPage={(n, nextSize) => {
+                            setSize(nextSize);
                             opt.setRefresh(0);
                             setEnd(String(q.data.end));
                             setPage(n);
@@ -376,6 +429,7 @@ function Integrations() {
     const rows = [...(q.data?.rows ?? [])].sort((a, b) =>
         order === 'provider' ? a.provider.localeCompare(b.provider) : b.failures - a.failures,
     );
+    const peak = Math.max(1, ...rows.map((r) => r.total));
     return (
         <>
             <Controls options={opt} service={false} onRefresh={() => void q.refetch()} />
@@ -396,36 +450,60 @@ function Integrations() {
                         headers={[
                             'Provider',
                             'Availability',
-                            'Requests',
-                            'Successes',
+                            'Recorded calls',
                             'Failures',
-                            'Timeouts',
                             'Failure rate',
-                            'Average',
-                            'p95',
-                            'Last success',
-                            'Last failure',
-                            'Recent failed calls',
-                            'Recent error codes',
-                            'Active incidents',
+                            'Average response',
+                            'Details',
                         ]}
                         rows={rows.map((r) => [
                             r.provider,
                             r.state,
-                            r.total,
-                            r.successes,
+                            <div className="min-w-20 tabular-nums">
+                                {number(r.total)}
+                                <div aria-hidden="true" className="mt-1 h-1.5 rounded-sm bg-muted">
+                                    <div
+                                        className="h-full rounded-sm bg-primary"
+                                        style={{ width: (100 * r.total) / peak + '%' }}
+                                    />
+                                </div>
+                            </div>,
                             r.failures,
-                            r.timeouts,
                             number(r.failureRate, '%'),
-                            number(r.average, ' ms'),
-                            number(r.p95, ' ms'),
-                            date(r.success),
-                            date(r.failure),
-                            r.recentFailures
-                                .map((f) => `${date(f.time)} ? ${f.code ?? f.status ?? 'Failure'}`)
-                                .join(' / ') || 'None observed',
-                            r.codes.join(', ') || 'None',
-                            q.data.alertsAvailable ? r.incidents.join(', ') || 'None' : 'Unavailable',
+                            responseTime(r.average),
+                            <details>
+                                <summary className="cursor-pointer text-primary">Call details</summary>
+                                <dl className="mt-2 min-w-48 space-y-1">
+                                    {Object.entries({
+                                        'Successful calls': number(r.successes),
+                                        'Timed out': number(r.timeouts),
+                                        '95 in 100 calls finish within': responseTime(r.p95),
+                                        'Last success': date(r.success),
+                                        'Last failure': date(r.failure),
+                                        'Recent error codes': r.codes.join(', ') || 'None recorded',
+                                        'Active incidents': q.data.alertsAvailable
+                                            ? r.incidents.join(', ') || 'None'
+                                            : 'Unavailable',
+                                    }).map(([label, value]) => (
+                                        <div key={label}>
+                                            <dt className="text-xs text-muted-foreground">{label}</dt>
+                                            <dd>{value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                                {r.recentFailures.length > 0 && (
+                                    <>
+                                        <p className="mt-2 font-medium">Recent failed calls</p>
+                                        <ul>
+                                            {r.recentFailures.map((f, i) => (
+                                                <li key={i}>
+                                                    {date(f.time)} · {f.code ?? f.status ?? 'Failure'}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </>
+                                )}
+                            </details>,
                         ])}
                     />
                 </>

@@ -16,19 +16,9 @@ import {
     useWindow,
 } from './Controls';
 import { diagnosticsSections } from './diagnostics-sections';
+import { TrafficCharts, type Traffic } from './TrafficCharts';
 
 type Source<T> = { available: boolean; data: T | null; reason?: string };
-type Traffic = {
-    total: number;
-    succeeded: number;
-    failed: number;
-    average: number | null;
-    p95: number | null;
-    p99: number | null;
-    errorRate: number | null;
-    observed: string | null;
-    availability: { status: number; observed: string } | null;
-};
 type Summary = {
     process?: { uptimeSeconds: number; rssMiB: number };
     databaseReadyNow?: boolean;
@@ -82,15 +72,6 @@ function OverviewContent() {
                       ? 'Elevated API server errors'
                       : 'API responding · database ready'
                 : health(data));
-    const cards = [
-        ['Requests', number(t?.total)],
-        ['Successful', number(t?.succeeded)],
-        ['Failed', number(t?.failed)],
-        ['Error rate', number(t?.errorRate, '%')],
-        ['Average latency', number(t?.average, ' ms')],
-        ['p95 latency', number(t?.p95, ' ms')],
-        ['p99 latency', number(t?.p99, ' ms')],
-    ];
     return (
         <section className="console-page">
             <h1>Monitoring overview</h1>
@@ -131,14 +112,7 @@ function OverviewContent() {
                             )
                         ) : (
                             <>
-                                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                                    {cards.map(([label, value]) => (
-                                        <div className={panel} key={label}>
-                                            <dt className="text-sm text-muted-foreground">{label}</dt>
-                                            <dd className="text-xl font-semibold tabular-nums">{value}</dd>
-                                        </div>
-                                    ))}
-                                </div>
+                                {t && <TrafficCharts traffic={t} />}
                                 {t?.total === 0 && <p>No requests observed in this time range.</p>}
                                 {can('monitoring.diagnostics.view') && diagnosticsSections.length > 0 && (
                                     <Link
