@@ -46,6 +46,7 @@ export const NAV: SectionGroup[] = [
         label: 'Support',
         sections: [
             { slug: 'support', label: 'Inbox', needs: 'support.conversations.view', blurb: 'Customer conversations, live.', built: true },
+            { slug: 'support-reports', label: 'Chat reports', needs: 'reports.view', blurb: 'Chat volume, common issues and staff replies.', built: true },
             { slug: 'escalations', label: 'Escalations', needs: 'support.escalations.receive', blurb: 'Conversations referred to your department.', built: true },
         ],
     },
