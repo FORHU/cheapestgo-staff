@@ -6,6 +6,7 @@ import { http, ApiError } from '@/shared/lib/http';
 import { useSession } from '@/shared/auth/useSession';
 import type { Permission } from '@/shared/auth/permissions';
 import { Button } from '@/shared/components/ui/button';
+import { RefreshCw } from 'lucide-react';
 
 export const panel = 'rounded-xl border bg-card p-4 sm:p-5';
 export const number = (n: number | null | undefined, unit = '') =>
@@ -53,14 +54,14 @@ export function LocalCoverage({ source, events = true }: { source?: LocalSource;
         </p>
     );
 }
-export function useMonitor<T>(view: string, params: Record<string, string>, refresh = 0) {
+export function useMonitor<T>(view: string, params: Record<string, string>, refresh = 0, enabled = true) {
     const { user } = useSession();
     const search = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ''));
     return useQuery({
         queryKey: ['monitoring', user?.id, view, search.toString()],
         queryFn: ({ signal }) =>
             http.get<T & { local?: LocalSource }>(`/admin/monitoring/${view}?${search}`, signal, 'no-store'),
-        enabled: !!user,
+        enabled: !!user && enabled,
         retry: false,
         gcTime: 0,
         refetchInterval: refresh || false,
@@ -78,7 +79,7 @@ export function Controls({
     change?: () => void;
 }) {
     return (
-        <div className="flex flex-wrap items-end gap-3 text-sm">
+        <div className="surface flex flex-wrap items-end gap-3 p-4 text-sm [&_label]:grid [&_label]:gap-1.5 sm:p-5">
             <label>
                 Time range
                 <select
@@ -89,8 +90,8 @@ export function Controls({
                         change?.();
                     }}
                 >
-                    {['15m', '1h', '6h', '24h'].map((v) => (
-                        <option key={v}>{v}</option>
+                    {[['15m', '15 minutes'], ['1h', '1 hour'], ['6h', '6 hours'], ['24h', '24 hours']].map(([v, label]) => (
+                        <option key={v} value={v}>{label}</option>
                     ))}
                 </select>
             </label>
@@ -155,7 +156,7 @@ export function RefreshControls({
                 </select>
             </label>
             <Button variant="outline" onClick={onRefresh}>
-                Refresh
+                <RefreshCw aria-hidden />Refresh
             </Button>
         </div>
     );

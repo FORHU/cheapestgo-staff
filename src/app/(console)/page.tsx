@@ -16,6 +16,7 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useStats } from '@/features/dashboard/hooks/queries';
 import { count, money } from '@/features/dashboard/lib/format';
 import { RecentBookings } from '@/features/dashboard/components/RecentBookings';
+import { DashboardCharts } from '@/features/dashboard/components/DashboardCharts';
 import { InboxList } from '@/features/support/components/InboxList';
 import { useInbox } from '@/features/support/hooks/queries';
 
@@ -33,6 +34,7 @@ export default function Dashboard() {
         <div className="console-page">
             <h1 className="page-title">Operations overview</h1>
             <Stats />
+            <DashboardCharts />
             <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
                 {can('support.conversations.view') && <WaitingQueue />}
                 {can('bookings.view') && <section className="surface only:col-span-full">
@@ -54,12 +56,13 @@ function WaitingQueue() {
 
 function Stats() {
     const { data, isPending, isFetching, isError, error, refetch } = useStats();
+    const { can } = useSession();
     const refused = error instanceof ApiError && (error.status === 401 || error.status === 403);
     const metrics = [
-        { label: 'Bookings', value: data && count(data.totalBookings), icon: CalendarDays },
-        { label: 'Revenue', value: data && money(data.totalRevenue, data.currency), unit: data?.currency, icon: Banknote },
-        { label: 'Registered accounts', value: data && count(data.activeUsers), icon: UsersRound },
-        { label: 'Hotel deals', value: data && count(data.hotelDeals), icon: BadgePercent },
+        { label: 'Bookings', value: data && count(data.totalBookings), icon: CalendarDays, href: can('bookings.view') ? '/bookings' : can('reports.view') ? '/analytics' : null },
+        { label: 'Revenue', value: data && money(data.totalRevenue, data.currency), unit: data?.currency, icon: Banknote, href: can('reports.view') ? '/revenue' : null },
+        { label: 'Registered accounts', value: data && count(data.activeUsers), icon: UsersRound, href: can('users.view') ? '/customers' : null },
+        { label: 'Hotel deals', value: data && count(data.hotelDeals), icon: BadgePercent, href: can('suppliers.view') ? '/deals' : null },
     ];
 
     return (
@@ -73,10 +76,11 @@ function Stats() {
             {isError ? <p role="alert" className="surface px-5 py-5 text-sm text-destructive">
                 {refused ? 'This account may not read these figures.' : 'Platform totals could not be read.'}
             </p> : <dl className="surface grid grid-cols-2 lg:grid-cols-4">
-                {metrics.map(({ label, value, unit, icon: Icon }) => (
-                    <div key={label} className="min-w-0 border-b px-4 py-5 odd:border-r nth-last-[-n+2]:border-b-0 sm:px-6 lg:border-r lg:border-b-0 lg:py-6 lg:last:border-r-0">
+                {metrics.map(({ label, value, unit, icon: Icon, href }) => (
+                    <div key={label} className="relative min-w-0 border-b px-4 py-5 odd:border-r nth-last-[-n+2]:border-b-0 sm:px-6 lg:border-r lg:border-b-0 lg:py-6 lg:last:border-r-0">
                         <dt className="flex items-center gap-2 text-xs font-medium text-muted-foreground sm:text-sm">
-                            <Icon size={16} className="shrink-0 text-primary" aria-hidden />{label}
+                            <Icon size={16} className="shrink-0 text-primary" aria-hidden />
+                            {href ? <Link href={href} aria-label={'View ' + label.toLowerCase() + ' details'} className="after:absolute after:inset-0 hover:underline">{label}</Link> : label}
                         </dt>
                         <dd className="mt-3 flex flex-wrap items-baseline gap-2">
                             {isPending ? <Skeleton className="h-8 w-20" /> : <>

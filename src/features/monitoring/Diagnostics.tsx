@@ -60,6 +60,7 @@ function responseMeaning(status: number) {
         409: 'Conflict',
         422: 'Validation failed',
         429: 'Too many requests',
+        499: 'Connection closed before completion',
         500: 'Internal server error',
         502: 'Bad gateway',
         503: 'Service unavailable',
@@ -87,6 +88,9 @@ function eventDetail(r: Event, range: string, end: number) {
                     Time: date(r.time),
                     Operation: [r.method, r.endpoint].filter(Boolean).join(' ') || null,
                     'HTTP response': r.status == null ? null : `${r.status} · ${responseMeaning(r.status)}`,
+                    'Live inbox connection': r.status === 499 && r.endpoint === '/api/v2/admin/support/stream'
+                        ? 'The browser or a proxy closed the connection. Older records include the time the inbox stayed connected.'
+                        : null,
                     'Time taken': r.duration == null ? null : number(r.duration, ' ms'),
                     Service: r.service,
                     Environment: r.environment,
@@ -267,7 +271,9 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                                           <span
                                               title={responseMeaning(r.status)}
                                               className={
-                                                  r.status >= 400 ? 'font-semibold text-destructive' : 'tabular-nums'
+                                                  r.status === 499 && r.endpoint === '/api/v2/admin/support/stream'
+                                                      ? 'text-muted-foreground'
+                                                      : r.status >= 400 ? 'font-semibold text-destructive' : 'tabular-nums'
                                               }
                                           >
                                               {r.status} · {responseMeaning(r.status)}

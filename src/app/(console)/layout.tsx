@@ -7,6 +7,7 @@ import { ChevronRight, Menu, PanelsTopLeft } from 'lucide-react';
 
 import { navFor } from '@/shared/nav/sections';
 import { ConsoleNavigation } from '@/shared/nav/ConsoleNavigation';
+import { NotificationBell } from '@/shared/nav/NotificationBell';
 import { SessionProvider, useSession } from '@/shared/auth/useSession';
 import { useDeskStream } from '@/features/support/hooks/useDeskStream';
 import { StreamStatus } from '@/features/support/components/StreamStatus';
@@ -65,7 +66,10 @@ function ConsoleShell({ children }: { children: React.ReactNode }) {
                         <span className="shrink-0 text-muted-foreground">Staff console</span>
                         {section && <><ChevronRight size={13} aria-hidden className="shrink-0 text-muted-foreground" /><span className="truncate font-medium">{section.label}</span></>}
                     </div>
-                    {can('support.conversations.reply') && <DeskWatch />}
+                    <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+                        {can('support.conversations.reply') && <DeskWatch />}
+                        <NotificationBell />
+                    </div>
                 </header>
                 <main id="workspace" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-auto">{children}</main>
             </div>

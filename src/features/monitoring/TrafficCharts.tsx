@@ -112,14 +112,35 @@ function TrafficTimeline({ intervals }: { intervals: Interval[] }) {
     );
 }
 
-export function TrafficCharts({ traffic }: { traffic: Traffic }) {
-    const { total, succeeded, failed, timeline } = traffic;
+export function ResponseTimes({ traffic }: { traffic: Traffic }) {
     const durations = [
         { name: 'Average', value: traffic.average },
         { name: '95 in 100 requests finish within', value: traffic.p95 },
         { name: '99 in 100 requests finish within', value: traffic.p99 },
     ];
     const max = Math.max(1, ...durations.map((d) => d.value ?? 0));
+    return (
+        <dl className="mt-4 space-y-3">
+            {durations.map((d) => (
+                <div key={d.name}>
+                    <div className="flex justify-between gap-2 text-sm">
+                        <dt>{d.name}</dt>
+                        <dd className="shrink-0 font-medium tabular-nums">{responseTime(d.value)}</dd>
+                    </div>
+                    <div className="mt-1 h-1.5 rounded-sm bg-muted" aria-hidden="true">
+                        <div
+                            className="h-full rounded-sm bg-primary"
+                            style={{ width: (100 * (d.value ?? 0)) / max + '%' }}
+                        />
+                    </div>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
+export function TrafficCharts({ traffic }: { traffic: Traffic }) {
+    const { total, succeeded, failed, timeline } = traffic;
     return (
         <div className="grid min-w-0 gap-4 lg:grid-cols-[3fr_2fr]">
             <section className={panel}>
@@ -154,22 +175,7 @@ export function TrafficCharts({ traffic }: { traffic: Traffic }) {
                 <p className="mt-1 text-sm text-muted-foreground">
                     How long this service took to answer a request in the selected period.
                 </p>
-                <dl className="mt-4 space-y-3">
-                    {durations.map((d) => (
-                        <div key={d.name}>
-                            <div className="flex justify-between gap-2 text-sm">
-                                <dt>{d.name}</dt>
-                                <dd className="shrink-0 font-medium tabular-nums">{responseTime(d.value)}</dd>
-                            </div>
-                            <div className="mt-1 h-1.5 rounded-sm bg-muted" aria-hidden="true">
-                                <div
-                                    className="h-full rounded-sm bg-primary"
-                                    style={{ width: (100 * (d.value ?? 0)) / max + '%' }}
-                                />
-                            </div>
-                        </div>
-                    ))}
-                </dl>
+                <ResponseTimes traffic={traffic} />
                 <details className="mt-4 text-sm">
                     <summary className="text-primary">What do these times mean?</summary>
                     <p className="mt-2 text-muted-foreground">

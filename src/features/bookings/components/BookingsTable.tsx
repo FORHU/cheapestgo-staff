@@ -1,91 +1,65 @@
 import { useState } from 'react';
-import { BookingHistory } from './BookingHistory';
-import { Badge } from '@/shared/components/ui/badge';
+import { ChevronRight } from 'lucide-react';
+
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { StatusBadge } from '@/features/bookings/components/StatusBadge';
-import { customerDisplay } from '@/features/bookings/lib/customerDisplay';
-import type { AdminBooking } from '@/features/bookings/types';
-
-/** Each row carries its own currency: a hotel in PHP and a flight in USD sit in the same list. */
-function money(amount: number, currency: string) {
-    try {
-        return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
-    } catch {
-        return `${amount.toLocaleString()} ${currency}`;
-    }
-}
-
-function booked(value: string) {
-    const parsed = new Date(value);
-    return isNaN(parsed.getTime())
-        ? '—'
-        : parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-const COLUMNS = ['Reference', 'Supplier reference', 'Trip', 'Type', 'Status', 'Ticketing', 'Amount', 'Customer', 'Booked'];
+import { BookingHistory } from './BookingHistory';
+import { StatusBadge } from './StatusBadge';
+import { booked, money, products } from '../lib/bookingDisplay';
+import { customerDisplay } from '../lib/customerDisplay';
+import type { AdminBooking } from '../types';
 
 export function BookingsTable({ rows }: { rows: AdminBooking[] }) {
     const [selected, setSelected] = useState<AdminBooking | null>(null);
-    return (<>
-        <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-                <thead className="border-b bg-muted/40">
-                    <tr>
-                        {COLUMNS.map(c => (
-                            <th
-                                key={c}
-                                scope="col"
-                                className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground"
-                            >
-                                {c}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody className="divide-y">
-                    {rows.map(b => (
-                        <tr key={`${b.type}-${b.id}`} className="hover:bg-accent/40">
-                            {/* The reference is what a caller reads out. Falls back to the row id
-                                so the cell is never blank — a blank reads as a loading fault. */}
-                            <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
-                                {b.source ? <button className="underline" onClick={() => setSelected(b)}>{b.reference || b.id}</button> : b.reference || b.id}
-                            </td>
-                            <td className="px-3 py-2 font-mono text-xs">{b.supplierReference || '—'}</td>
-                            <td className="max-w-[22rem] truncate px-3 py-2" title={b.summary ?? ''}>
-                                {b.summary ?? '—'}
-                            </td>
-                            <td className="px-3 py-2">
-                                <Badge variant="outline" className="font-normal capitalize">{b.type}</Badge>
-                            </td>
-                            <td className="px-3 py-2"><StatusBadge status={b.status} /></td>
-                            <td className="px-3 py-2">{b.ticketingStatus ?? '—'}</td>
-                            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
-                                {b.amountKnown === false ? 'Not recorded' : money(b.totalAmount, b.currency)}
-                            </td>
-                            {/* A name reads better than an id for matching a caller; falls back to
-                                the id's first 8 characters, then to an em dash, when the row has
-                                none to give. */}
-                            <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
-                                {customerDisplay(b)}
-                            </td>
-                            <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
-                                {booked(b.createdAt)}
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-        {selected && <BookingHistory booking={selected} onClose={() => setSelected(null)} />}
+    return (
+        <>
+            <div className="overflow-x-auto">
+                <table className="booking-list w-full text-left text-sm">
+                    <caption className="sr-only">Reservation list</caption>
+                    <thead className="border-y text-xs font-semibold text-muted-foreground"><tr>
+                        {['Booking', 'Trip and supplier', 'Status', 'Customer', 'Amount'].map(label =>
+                            <th key={label} scope="col" className="px-4 last:text-right lg:px-5">{label}</th>)}
+                    </tr></thead>
+                    <tbody className="divide-y">
+                        {rows.map(b => {
+                            const { Icon, label } = products[b.type];
+                            const reference = b.reference || b.id;
+                            return (
+                                <tr key={b.source + '-' + b.id} className="transition-colors hover:bg-accent/40">
+                                    <td className="booking-ref px-4 lg:px-5">
+                                        <div className="flex items-center gap-3">
+                                            <span className="icon-tile"><Icon size={17} aria-hidden /></span>
+                                            <div className="min-w-0">
+                                                {b.source ? <button aria-haspopup="dialog" onClick={() => setSelected(b)}
+                                                    className="flex max-w-full items-center gap-1 rounded text-left font-semibold text-primary hover:underline">
+                                                    <span className="break-all">{reference}</span><ChevronRight size={13} aria-hidden />
+                                                </button> : <strong className="break-all">{reference}</strong>}
+                                                <p className="mt-0.5 text-xs text-muted-foreground">{label} · {booked(b.createdAt)}</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className="booking-trip px-4 lg:px-5">
+                                        <div className="max-w-sm text-pretty">{b.summary || label + ' booking'}</div>
+                                        {b.supplierReference && <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">{b.supplierReference}</p>}
+                                    </td>
+                                    <td className="booking-state px-4 lg:px-5">
+                                        <StatusBadge status={b.status} />
+                                        {b.ticketingStatus && <p className="mt-1 text-xs text-muted-foreground">{b.ticketingStatus}</p>}
+                                    </td>
+                                    <td className="booking-customer px-4 lg:px-5">{customerDisplay(b)}</td>
+                                    <td className="booking-amount whitespace-nowrap px-4 text-right font-semibold tabular-nums lg:px-5">{money(b)}</td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+            {selected && <BookingHistory booking={selected} onClose={() => setSelected(null)} />}
         </>
     );
 }
 
-/** The table's own shape while the first page is in flight. */
 export function BookingsTableSkeleton() {
-    return (
-        <div className="space-y-2 rounded-lg border p-3">
-            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-9 w-full" />)}
-        </div>
-    );
+    return <div role="status" aria-label="Loading bookings" className="space-y-3 p-4">
+        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+    </div>;
 }
