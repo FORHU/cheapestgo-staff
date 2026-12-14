@@ -16,6 +16,7 @@ interface ApiMessage {
     translatedBody: string | null;
     translatedLang: string | null;
     translationStatus: 'pending' | 'translated' | 'untranslated' | null;
+    needsEnglishTranslation?: boolean;
     attachments: SupportAttachmentView[];
 }
 
@@ -23,8 +24,13 @@ const toView = (m: ApiMessage): SupportMessageView => ({
     id: m.id, senderType: m.sender, body: m.body, noticeCode: m.notice,
     translatedBody: m.translatedBody, translatedLang: m.translatedLang,
     translationStatus: m.translationStatus, createdAt: m.createdAt,
+    needsEnglishTranslation: m.needsEnglishTranslation,
     attachments: m.attachments ?? [],
 });
+
+export async function retryCustomerTranslation(conversationId: string, messageId: string) {
+    await http.post(`/admin/support/conversations/${conversationId}/messages/${messageId}/translation`);
+}
 
 export async function fetchInbox(filter: InboxFilter, signal?: AbortSignal): Promise<InboxRow[]> {
     const res = await http.get<{ data: InboxRow[] }>(`/admin/support/conversations?filter=${filter}`, signal);

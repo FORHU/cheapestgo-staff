@@ -96,3 +96,39 @@ test('a signed-out desk bookmark keeps its destination through the sign-in redir
     expect(login.pathname).toBe('/login');
     expect(login.searchParams.get('next')).toBe(`/support?conversation=${id}`);
 });
+
+test('reads customer messages in English, opens the original, and retries a missing translation', async ({ page, baseURL }, info) => {
+    await staffSession(page, baseURL!, 'support_agent', ['support.conversations.view']);
+    const thread = `**/api/v2/admin/support/conversations/${id}`;
+    const base = { sender: 'guest', createdAt: conversation.updatedAt, translatedLang: 'en' };
+    let attempts = 0;
+    await page.route('**/api/v2/admin/support/conversations?*', r => r.fulfill({ json: { data: [conversation] } }));
+    await page.route(thread, r => r.fulfill({ json: { data: { conversation, canWrite: false, messages: [
+        { ...base, id: 'preset', body: '支付出现问题', translatedBody: 'A payment problem', translationStatus: 'translated' },
+        { ...base, id: 'custom', body: '可以更改我的日期吗？', needsEnglishTranslation: attempts < 2,
+            translatedBody: attempts >= 2 ? 'Can I change my dates?' : null, translationStatus: attempts >= 2 ? 'translated' : 'untranslated' },
+        { ...base, id: 'english', body: 'Thank you!', translatedBody: null, translatedLang: null, translationStatus: null },
+    ] } } }));
+    await page.route(thread + '/messages/custom/translation', r => {
+        expect(r.request().method()).toBe('POST');
+        attempts++;
+        return r.fulfill({ status: attempts === 1 ? 503 : 200, json: { success: attempts > 1 } });
+    });
+    await page.goto(`/support?conversation=${id}`);
+    const transcript = page.getByRole('list', { name: 'Conversation transcript' });
+    const payment = transcript.getByRole('listitem').filter({ hasText: 'A payment problem' });
+    await expect(payment.getByText('A payment problem')).toBeVisible();
+    await expect(payment.getByText('支付出现问题')).toBeHidden();
+    await payment.getByText('Show original').click();
+    await expect(payment.getByText('支付出现问题')).toBeVisible();
+    const retry = transcript.getByRole('button', { name: 'Retry translation' });
+    await retry.click();
+    await expect(retry).toBeEnabled();
+    await expect(transcript.getByText('可以更改我的日期吗？')).toBeVisible();
+    await retry.click();
+    await expect(transcript.getByText('Can I change my dates?')).toBeVisible();
+    await expect(transcript.getByRole('button', { name: 'Retry translation' })).toHaveCount(0);
+    await expect(transcript.getByText('Thank you!')).toBeVisible();
+    await transcript.evaluate(el => { el.scrollTop = 0; });
+    await transcript.screenshot({ path: info.outputPath('inbox-translation.png') });
+});
