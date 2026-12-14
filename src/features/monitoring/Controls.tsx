@@ -54,14 +54,14 @@ export function LocalCoverage({ source, events = true }: { source?: LocalSource;
         </p>
     );
 }
-export function useMonitor<T>(view: string, params: Record<string, string>, refresh = 0) {
+export function useMonitor<T>(view: string, params: Record<string, string>, refresh = 0, enabled = true) {
     const { user } = useSession();
     const search = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ''));
     return useQuery({
         queryKey: ['monitoring', user?.id, view, search.toString()],
         queryFn: ({ signal }) =>
             http.get<T & { local?: LocalSource }>(`/admin/monitoring/${view}?${search}`, signal, 'no-store'),
-        enabled: !!user,
+        enabled: !!user && enabled,
         retry: false,
         gcTime: 0,
         refetchInterval: refresh || false,

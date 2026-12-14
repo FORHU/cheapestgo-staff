@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import * as api from '@/features/support/api/desk.api';
 import { deskKeys } from '@/features/support/hooks/keys';
+import { useSession } from '@/shared/auth/useSession';
 import type { InboxFilter } from '@/features/support/types';
 
 /**
@@ -11,13 +12,15 @@ import type { InboxFilter } from '@/features/support/types';
  *
  * The stream keeps the inbox and customer transcript current.
  */
-export function useInbox(filter: InboxFilter, enabled: boolean) {
+export function useInbox(filter: InboxFilter, enabled: boolean, refetchInterval: number | false = false) {
+    const { user } = useSession();
     return useQuery({
-        queryKey: deskKeys.inboxFilter(filter),
+        queryKey: [...deskKeys.inboxFilter(filter), user?.id],
         queryFn:  ({ signal }) => api.fetchInbox(filter, signal),
         // Long, because invalidation is pushed rather than guessed at.
         staleTime: 5 * 60_000,
-        enabled,
+        refetchInterval,
+        enabled: enabled && !!user,
     });
 }
 
