@@ -1,6 +1,7 @@
 import { correlatedError } from './client-monitoring';
 import { env } from '@/shared/lib/env';
 import { scopedRead } from './brandScope';
+import { isAirangGoRead, STAFF_API_PREFIX } from './instanceApi';
 
 /**
  * Every call carries the session cookie through the same-origin API proxy.
@@ -17,7 +18,10 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-    const res = await fetch(`${env.NEXT_PUBLIC_API_URL}${path}`, {
+    const [pathname, search] = path.split('?');
+    const throughStaff = (init?.method ?? 'GET') === 'GET' && isAirangGoRead(pathname, new URLSearchParams(search));
+    const base = throughStaff ? STAFF_API_PREFIX : env.NEXT_PUBLIC_API_URL;
+    const res = await fetch(base + path, {
         ...init,
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },

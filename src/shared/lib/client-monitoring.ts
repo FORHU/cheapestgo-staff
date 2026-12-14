@@ -1,4 +1,5 @@
 import { env } from './env';
+import { STAFF_API_PREFIX } from './instanceApi';
 
 const surface = 'staff';
 
@@ -12,6 +13,7 @@ export function correlatedError<T extends Error>(error: T, response: Response): 
 export function installMonitoring(browser: Window, sample = Math.random) {
     const fetch = browser.fetch.bind(browser);
     const api = new URL(env.NEXT_PUBLIC_API_URL, browser.location.href);
+    const staffApi = new URL(STAFF_API_PREFIX + '/', browser.location.href);
     const endpoint = api.href.replace(/\/$/, '') + '/client-events';
     const newId = () => browser.crypto?.randomUUID?.();
     let nextReport = 0;
@@ -30,7 +32,9 @@ export function installMonitoring(browser: Window, sample = Math.random) {
         let id: string | undefined;
         try {
             const url = new URL(input instanceof Request ? input.url : String(input), browser.location.href);
-            if (url.origin === api.origin && url.pathname.startsWith(api.pathname.replace(/\/$/, '') + '/') && url.href !== endpoint) {
+            const primary = url.origin === api.origin && url.pathname.startsWith(api.pathname.replace(/\/$/, '') + '/');
+            const staff = url.origin === staffApi.origin && url.pathname.startsWith(staffApi.pathname);
+            if ((primary || staff) && url.href !== endpoint) {
                 id = newId();
                 if (id) {
                     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
