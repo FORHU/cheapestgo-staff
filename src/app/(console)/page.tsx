@@ -11,6 +11,7 @@ import {
 import { landingFor } from '@/shared/nav/sections';
 import { useStaffBrand } from '@/shared/nav/BrandScope';
 import { useSession } from '@/shared/auth/useSession';
+import { isAiAdmin } from '@/shared/auth/permissions';
 import { ApiError } from '@/shared/lib/http';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -24,7 +25,7 @@ import { useInbox } from '@/features/support/hooks/queries';
 // Sign-in can land any staff member here. Mount each query only after its permission is known.
 export default function Dashboard() {
     const router = useRouter();
-    const { can, loading } = useSession();
+    const { can, loading, user } = useSession();
     const landing = loading ? null : landingFor(can);
     useEffect(() => {
         if (landing && landing !== '/') router.replace(landing);
@@ -36,6 +37,14 @@ export default function Dashboard() {
             <h1 className="page-title">Operations overview</h1>
             <Stats />
             <DashboardCharts />
+            {isAiAdmin(user?.role) && can('system_settings.manage') && <section className="surface p-5" aria-label="AI workspace">
+                <h2 className="section-title">AI workspace</h2>
+                <div className="mt-3 flex flex-wrap gap-2">
+                    <Button asChild variant="outline"><Link href="/ai-usage">View usage and cost</Link></Button>
+                    <Button asChild variant="outline"><Link href="/ai-routing">Manage model routing</Link></Button>
+                    <Button asChild variant="outline"><Link href="/ai-preview">Open chat preview</Link></Button>
+                </div>
+            </section>}
             <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
                 {can('support.conversations.view') && <WaitingQueue />}
                 {can('bookings.view') && <section className="surface only:col-span-full">
