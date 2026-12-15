@@ -18,6 +18,7 @@ const icons: Record<string, LucideIcon> = {
     destinations: MapPin, golf: Flag, reviews: Star, suppliers: Activity, travelgatex: Hotel,
     duffel: Plane, customers: UsersRound, users: ShieldCheck, audit: ScrollText, mobile: Smartphone,
     communication: MessagesSquare, crons: Clock3, settings: Settings,
+    'ai-usage': ChartNoAxesCombined, 'ai-routing': Settings, 'ai-preview': MessagesSquare,
 };
 
 interface NavigationProps {

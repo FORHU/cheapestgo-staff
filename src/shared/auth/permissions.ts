@@ -11,6 +11,8 @@
  * screen is not theirs.
  */
 
+export const isAiAdmin = (role?: string | null) => role === 'admin' || role === 'super_admin';
+
 export const PERMISSIONS = [
     'monitoring.summary.view', 'monitoring.diagnostics.view', 'monitoring.incidents.manage', 'monitoring.rules.manage',
     'dashboard.view',
