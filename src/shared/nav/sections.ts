@@ -1,6 +1,6 @@
 import { diagnosticsSections } from '../../features/monitoring/diagnostics-sections';
 import { operationsSections } from '../../features/monitoring/operations-sections';
-import type { Permission } from '@/shared/auth/permissions';
+import { isAiAdmin, type Permission } from '../auth/permissions';
 
 /**
  * What this console covers, and who sees each part of it.
@@ -26,6 +26,7 @@ export interface Section {
     /** One line, shown on the stub. Say what the screen is for, not what it will look like. */
     blurb: string;
     built: boolean;
+    adminOnly?: boolean;
 }
 
 export interface SectionGroup {
@@ -48,6 +49,14 @@ export const NAV: SectionGroup[] = [
             { slug: 'support', label: 'Inbox', needs: 'support.conversations.view', blurb: 'Customer conversations, live.', built: true },
             { slug: 'support-reports', label: 'Chat reports', needs: 'reports.view', blurb: 'Chat volume, common issues and staff replies.', built: true },
             { slug: 'escalations', label: 'Escalations', needs: 'support.escalations.receive', blurb: 'Conversations referred to your department.', built: true },
+        ],
+    },
+    {
+        label: 'AI workspace',
+        sections: [
+            { slug: 'ai-usage', label: 'Usage and cost', needs: 'system_settings.manage', adminOnly: true, blurb: 'Models, conversations and estimated spend.', built: true },
+            { slug: 'ai-routing', label: 'Model routing', needs: 'system_settings.manage', adminOnly: true, blurb: 'How each assistant chooses a model.', built: true },
+            { slug: 'ai-preview', label: 'Chat preview', needs: 'system_settings.manage', adminOnly: true, blurb: 'Test the questions a traveler sees.', built: true },
         ],
     },
     {
@@ -115,9 +124,9 @@ export const sectionFor = (slug: string): Section | null => BY_SLUG.get(slug) ??
  * A Support Agent is left with two rows, which is the point: the console is the same build for
  * everyone and a different place to work depending on who signed in.
  */
-export function navFor(can: (p: Permission) => boolean): SectionGroup[] {
+export function navFor(can: (p: Permission) => boolean, role?: string | null): SectionGroup[] {
     const visible = NAV
-        .map(g => ({ ...g, sections: g.sections.filter(s => can(s.needs)) }))
+        .map(g => ({ ...g, sections: g.sections.filter(s => can(s.needs) && (!s.adminOnly || isAiAdmin(role))) }))
         .filter(g => g.sections.length > 0);
     const monitoring = visible.find(group => group.label === 'System Monitoring');
     const platform = visible.find(group => group.label === 'Platform');

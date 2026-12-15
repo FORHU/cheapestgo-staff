@@ -32,7 +32,7 @@ function ConsoleShell({ children }: { children: React.ReactNode }) {
     const { can, loading, user } = useSession();
     const dialog = useRef<HTMLDialogElement>(null);
     const [menuOpen, setMenuOpen] = useState(false);
-    const groups = navFor(can);
+    const groups = navFor(can, user?.role);
     const section = groups.flatMap(g => g.sections).find(s => pathname === `/${s.slug}`);
 
     useEffect(() => {

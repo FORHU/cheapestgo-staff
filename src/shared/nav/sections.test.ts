@@ -14,7 +14,7 @@ const canFor = (role: string) => {
 };
 
 const rowsFor = (role: string) =>
-    navFor(canFor(role)).flatMap(g => g.sections.map(s => s.slug));
+    navFor(canFor(role), role).flatMap(g => g.sections.map(s => s.slug));
 
 describe('navFor', () => {
     /**

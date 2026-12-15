@@ -35,6 +35,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const http = {
+    patch: <T>(path: string, body: unknown) => request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
     get:  <T>(path: string, signal?: AbortSignal, cache?: RequestCache) => request<T>(scopedRead(path), { signal, cache }),
     post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }),
     delete: (path: string) => request<void>(path, { method: 'DELETE' }),
