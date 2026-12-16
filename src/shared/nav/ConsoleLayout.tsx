@@ -51,7 +51,7 @@ function ConsoleShell({ children }: { children: React.ReactNode }) {
         queryClient.clear();
         router.replace('/login');
     };
-    const navigation = { groups, pathname, loading, user, onSignOut: signOut };
+    const navigation = { groups, pathname, loading, user, brand, onSignOut: signOut };
 
     return (
         <div className="grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[14rem_minmax(0,1fr)]">

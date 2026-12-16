@@ -1,13 +1,16 @@
 import Image from 'next/image';
-import mark from './brand-mark.svg';
+import type { StaffBrand } from '@/shared/lib/brandScope';
+import cheapestLight from './brand/cheapestgo-wordmark-light.png';
+import cheapestDark from './brand/cheapestgo-wordmark-dark.png';
+import airangLight from './brand/airanggo-wordmark-light.png';
+import airangDark from './brand/airanggo-wordmark-dark.png';
 
-export function Brand() {
+export function Brand({ brand = 'CheapestGo' }: { brand?: Exclude<StaffBrand, 'All'> }) {
+    const [light, dark] = brand === 'AirangGo' ? [airangLight, airangDark] : [cheapestLight, cheapestDark];
     return (
-        <span className="flex items-center gap-2.5">
-            <Image src={mark} alt="" width={36} height={36} unoptimized />
-            <span className="text-[25px] leading-none tracking-[-0.06em]">
-                cheapest<strong className="font-bold text-primary">Go</strong>
-            </span>
+        <span className="block min-w-0">
+            <Image src={light} alt={brand} sizes="166px" className="staff-logo-light h-[30px] w-auto object-contain" />
+            <Image src={dark} alt={brand} sizes="166px" className="staff-logo-dark h-[30px] w-auto object-contain" />
         </span>
     );
 }

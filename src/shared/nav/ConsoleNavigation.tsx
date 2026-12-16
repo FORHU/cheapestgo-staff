@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 
 import { Brand } from '@/shared/components/Brand';
+import type { StaffBrand } from '@/shared/lib/brandScope';
 import { AppearanceSelect } from './AppearanceSelect';
 import type { Section, SectionGroup } from './sections';
 
@@ -22,6 +23,7 @@ const icons: Record<string, LucideIcon> = {
 };
 
 interface NavigationProps {
+    brand: StaffBrand;
     groups: SectionGroup[];
     pathname: string;
     loading: boolean;
@@ -30,7 +32,8 @@ interface NavigationProps {
     onClose?: () => void;
 }
 
-export function ConsoleNavigation({ groups, pathname, loading, user, onSignOut, onClose }: NavigationProps) {
+export function ConsoleNavigation({ groups, pathname, loading, user, brand, onSignOut, onClose }: NavigationProps) {
+    const logoBrand = brand === 'All' ? 'CheapestGo' : brand;
     const planned = groups.flatMap(g => g.sections.filter(s => !s.built));
     const onPlannedPage = planned.some(s => pathname === `/${s.slug}`);
     const name = user?.fullName?.trim() || user?.email || 'Staff account';
@@ -53,7 +56,7 @@ export function ConsoleNavigation({ groups, pathname, loading, user, onSignOut, 
     return (
         <div className="side-rail flex h-full min-h-0 w-full flex-col">
             <div className="flex h-[4.5rem] shrink-0 items-center justify-between border-b border-border px-5">
-                <Link href="/" onClick={onClose} aria-label="CheapestGo staff home"><Brand /></Link>
+                <Link href="/" onClick={onClose} aria-label={`${logoBrand} staff home`}><Brand brand={logoBrand} /></Link>
                 {onClose && <button type="button" onClick={onClose} aria-label="Close navigation" className="rounded-md p-2 hover:bg-accent"><X size={19} /></button>}
             </div>
             <nav aria-label="Staff navigation" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-5">
