@@ -9,6 +9,15 @@
  */
 export type BookingType = 'hotel' | 'flight' | 'golf';
 
+/**
+ * What the list is narrowed to. 'all' rather than an optional, because the table mixes
+ * products by default and that is a choice the controls should show, not an absence.
+ *
+ * api-v2 takes it as `?product=`, not `type`: `type` is already the row's own field, and a
+ * query parameter that shadows a field invites the two to drift apart.
+ */
+export type BookingProduct = BookingType | 'all';
+
 export interface AdminBooking {
     id:       string;
     /** Empty string when the row has no user, never undefined — the API guarantees that. */

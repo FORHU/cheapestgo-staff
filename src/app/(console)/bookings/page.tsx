@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 
 import { useSession } from '@/shared/auth/useSession';
@@ -9,24 +9,47 @@ import { ApiError } from '@/shared/lib/http';
 import { Button } from '@/shared/components/ui/button';
 import { useBookings } from '@/features/bookings/hooks/queries';
 import { BookingsTable, BookingsTableSkeleton } from '@/features/bookings/components/BookingsTable';
+import type { BookingProduct } from '@/features/bookings/types';
+
+/**
+ * Brand is deliberately absent. The console's own Brand control already scopes every
+ * `/admin/` read, so this screen only has to say which product the reader wants; the two
+ * compose, and asking for AirangGo flights means choosing one in each place.
+ */
+const PRODUCTS: { value: BookingProduct; label: string }[] = [
+    { value: 'all',    label: 'All products' },
+    { value: 'hotel',  label: 'Hotels' },
+    { value: 'flight', label: 'Flights' },
+    { value: 'golf',   label: 'Golf' },
+];
 
 export default function BookingsPage() {
     return <Suspense><BookingsSearch /></Suspense>;
 }
 
 function BookingsSearch() {
-    const q = useSearchParams().get('q') ?? '';
-    return <BookingResults key={q} initialQuery={q} />;
+    const params = useSearchParams();
+    const q = params.get('q') ?? '';
+    // A linked or bookmarked URL may name the product too, so a teammate can be sent straight
+    // to the flights. Anything else falls back to all products rather than to an empty screen.
+    //
+    // The key is the search alone. Were the product in it, writing the chosen product back to
+    // the address bar would remount this and throw away whatever was being typed.
+    const product = PRODUCTS.find(p => p.value === params.get('product'))?.value ?? 'all';
+    return <BookingResults key={q} initialQuery={q} initialProduct={product} />;
 }
 
-function BookingResults({ initialQuery }: { initialQuery: string }) {
+function BookingResults({ initialQuery, initialProduct }: { initialQuery: string; initialProduct: BookingProduct }) {
     const { can, loading: sessionLoading } = useSession();
+    const router = useRouter();
+    const pathname = usePathname();
 
     const [draft, setDraft] = useState(initialQuery);   // what is being typed
     const [query, setQuery] = useState(initialQuery);   // what has been submitted
+    const [product, setProduct] = useState(initialProduct);
     const [page, setPage] = useState(1);
 
-    const { data, isPending, isFetching, isError, error } = useBookings(page, query, can('bookings.view'));
+    const { data, isPending, isFetching, isError, error } = useBookings(page, query, product, can('bookings.view'));
 
     // Nothing is drawn until it is known what may be drawn — the same rule as the sidebar.
     if (sessionLoading) return null;
@@ -48,6 +71,24 @@ function BookingResults({ initialQuery }: { initialQuery: string }) {
         setQuery(draft.trim());
         setPage(1);   // a new search starts at its own first page, not page 7 of the last one
     };
+
+    // Narrowing returns to the first page for the same reason a search does: page 2 of the
+    // hotels is rarely a page of the flights, and landing on an empty one reads as no flights.
+    //
+    // It is also written to the address bar, for two reasons. The filtered list becomes a link
+    // a colleague can be sent, and changing the console's brand rebuilds everything below it —
+    // without the URL, choosing Flights and then AirangGo would quietly widen back to every
+    // product, which is the confusion this filter exists to end.
+    const narrow = (next: BookingProduct) => {
+        setProduct(next);
+        setPage(1);
+        const params = new URLSearchParams();
+        if (query) params.set('q', query);
+        if (next !== 'all') params.set('product', next);
+        const search = params.toString();
+        router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
+    };
+    const narrowed = product !== 'all';
 
     const refused = isError && error instanceof ApiError && (error.status === 401 || error.status === 403);
 
@@ -75,13 +116,30 @@ function BookingResults({ initialQuery }: { initialQuery: string }) {
                             />
                         </div>
                     </div>
+                    {/* Applied on change rather than on submit: a filter is a view of the list,
+                        and making the reader press Search to see the flights is the thing that
+                        hid them. The search box still waits for Enter — it is being typed. */}
+                    <div>
+                        <label htmlFor="product" className="mb-1.5 block text-sm font-semibold">Product</label>
+                        <select
+                            id="product"
+                            className="staff-field"
+                            value={product}
+                            onChange={e => narrow(e.target.value as BookingProduct)}
+                        >
+                            {PRODUCTS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                        </select>
+                    </div>
                     <Button type="submit">Search</Button>
-                    {query && (
+                    {(query || narrowed) && (
                         <Button
                             type="button"
                             size="sm"
                             variant="ghost"
-                            onClick={() => { setDraft(''); setQuery(''); setPage(1); }}
+                            onClick={() => {
+                                setDraft(''); setQuery(''); setProduct('all'); setPage(1);
+                                router.replace(pathname, { scroll: false });   // and the link stops carrying a filter nobody chose
+                            }}
                         >
                             Clear
                         </Button>
@@ -101,7 +159,15 @@ function BookingResults({ initialQuery }: { initialQuery: string }) {
                     <section className="space-y-3" aria-busy={isFetching}>
                         {data.bookings.length === 0 ? (
                             <p className="m-4 rounded-lg border border-dashed bg-muted/30 p-6 text-sm text-muted-foreground">
-                                {query ? `Nothing matches ${query}.` : 'No bookings recorded yet.'}
+                                {/* A filter that matches nothing is not an empty database.
+                                    Saying "no bookings recorded yet" to someone who has just
+                                    asked for one brand's flights is how a filter gets mistaken
+                                    for a supplier that stopped reporting. */}
+                                {query
+                                    ? `Nothing matches ${query}${narrowed ? ' in this product' : ''}.`
+                                    : narrowed
+                                        ? 'No bookings under this product and brand. Widen either to see the rest.'
+                                        : 'No bookings recorded yet.'}
                             </p>
                         ) : (
                             <>
