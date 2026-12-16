@@ -5,7 +5,7 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Button } from '@/shared/components/ui/button';
 
 export function RecentBookings() {
-    const { data, isPending, isError, isFetching, refetch } = useBookings(1, '', true);
+    const { data, isPending, isError, isFetching, refetch } = useBookings(1, '', 'all', true);
     if (isPending) return <div role="status" aria-label="Loading bookings" className="space-y-3 p-4">
         {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-12" />)}
     </div>;
