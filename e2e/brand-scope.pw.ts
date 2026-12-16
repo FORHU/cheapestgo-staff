@@ -25,8 +25,15 @@ test('one brand follows dashboard charts, bookings and the inbox across reloads'
     await page.goto('/');
     const selector = page.getByRole('combobox', { name: 'Brand', exact: true });
     await expect(selector).toHaveValue('All');
+    await expect(page.getByRole('img', { name: 'CheapestGo', exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Business reports' })).toContainText('All brands');
     await selector.selectOption('AirangGo');
+    const logo = page.getByRole('img', { name: 'AirangGo', exact: true });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(logo).toHaveAttribute('src', /airanggo-wordmark-dark/);
+    await page.getByRole('combobox', { name: 'Appearance' }).selectOption('light');
+    await expect(logo).toHaveAttribute('src', /airanggo-wordmark-light/);
+    await expect.poll(() => logo.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await expect(page.getByRole('region', { name: 'Business reports' })).toContainText('AirangGo');
     await page.getByRole('region', { name: 'Business reports' }).locator('a[href="/revenue"]').first().click();
     await expect(page.getByRole('table', { name: 'Report totals' })).toContainText('AirangGo');

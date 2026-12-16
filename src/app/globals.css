@@ -25,6 +25,14 @@
 :root[data-appearance="light"] { color-scheme: light; }
 :root[data-appearance="dark"] { color-scheme: dark; }
 
+.staff-logo-dark { display: none; }
+:root[data-appearance="dark"] .staff-logo-light { display: none; }
+:root[data-appearance="dark"] .staff-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance]) .staff-logo-light { display: none; }
+  :root:not([data-appearance]) .staff-logo-dark { display: block; }
+}
+
 @theme inline {
   --font-sans: "Segoe UI", system-ui, sans-serif;
   --color-background: var(--background);
