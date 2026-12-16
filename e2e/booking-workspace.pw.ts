@@ -91,3 +91,73 @@ test('reviews ticket evidence and keeps the chosen appearance on desktop and pho
     await expect(third.getByRole('region', { name: 'Booking history' })).toContainText('Couldn’t load booking history.');
     await expect(third.getByRole('region', { name: 'Duffel order' })).toContainText('TEST01');
 });
+
+
+test('narrows the list to one product, and composes with the console brand', async ({ page, baseURL }) => {
+    await page.context().addCookies([{ name: 'access_token', value: 'fixture', url: baseURL! }]);
+    await page.route('**/api/v2/auth/me', route => route.fulfill({ json: {
+        user: { id: 'desk', fullName: 'Reservations desk', role: 'staff', permissions: ['bookings.view'] },
+    } }));
+
+    const row = { userId: 'customer', status: 'confirmed', ticketingStatus: null, supplierReference: null,
+        totalAmount: 100, currency: 'USD', createdAt: '2026-12-07T00:00:00Z' };
+    const all = [
+        { ...row, id: 'h1', source: 'bookings',        type: 'hotel',  brand: 'CheapestGo', reference: 'CG-HOTEL1',  summary: 'Manila stay' },
+        { ...row, id: 'f1', source: 'flight_bookings', type: 'flight', brand: 'CheapestGo', reference: 'CG-FLIGHT1', summary: 'PR 101 · MNL→NRT' },
+        { ...row, id: 'f2', source: 'flight_bookings', type: 'flight', brand: 'AirangGo',   reference: 'GG-FLIGHT2', summary: '7C 2108 · CRK→ICN' },
+    ];
+
+    // The route stands in for the server's own filtering, so what is really asserted is that
+    // the console asked the right question. A filter that never reached the query would show
+    // every row here and still satisfy a test that only counted what came back.
+    const asked: string[] = [];
+    await page.route('**/api/v2/admin/bookings?*', route => {
+        const params = new URL(route.request().url()).searchParams;
+        const product = params.get('product');
+        const brand = params.get('brand');
+        asked.push(`${product ?? '-'}/${brand ?? '-'}`);
+        const bookings = all.filter(b => (!product || b.type === product) && (!brand || b.brand === brand));
+        return route.fulfill({ json: { bookings, page: 1, total: bookings.length, totalPages: 1 } });
+    });
+
+    await page.goto('/bookings');
+    await expect(page.getByRole('button', { name: 'CG-HOTEL1' })).toBeVisible();
+
+    await page.getByLabel('Product').selectOption('flight');
+    await expect(page.getByRole('button', { name: 'CG-FLIGHT1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'GG-FLIGHT2' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'CG-HOTEL1' })).toHaveCount(0);
+    // The list narrows first and the address bar follows, so this is both the link-sharing
+    // promise and what the next step depends on — the rows are already right without it.
+    await expect(page).toHaveURL(/product=flight/);
+
+    // The console's own brand control narrows the same list, so one brand's flights needs both.
+    await page.getByLabel('Brand').selectOption('AirangGo');
+    await expect(page.getByRole('button', { name: 'GG-FLIGHT2' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'CG-FLIGHT1' })).toHaveCount(0);
+    expect(asked).toContain('flight/AirangGo');
+
+    // Changing brand rebuilds the console below it, so the product has to come back from the
+    // address bar rather than from state that no longer exists.
+    await page.getByLabel('Brand').selectOption('All');
+    await expect(page.getByLabel('Product')).toHaveValue('flight');
+    await expect(page.getByRole('button', { name: 'CG-FLIGHT1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'CG-HOTEL1' })).toHaveCount(0);
+
+    // A linked product arrives applied, not merely spelled in the address bar.
+    await page.goto('/bookings?product=flight');
+    await expect(page.getByLabel('Product')).toHaveValue('flight');
+    await expect(page.getByRole('button', { name: 'CG-FLIGHT1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'CG-HOTEL1' })).toHaveCount(0);
+
+    // Clearing puts the hotels back, or a reader who filtered once is stuck.
+    await page.getByRole('button', { name: 'Clear' }).click();
+    await expect(page.getByLabel('Product')).toHaveValue('all');
+    await expect(page.getByRole('button', { name: 'CG-HOTEL1' })).toBeVisible();
+    await expect(page).toHaveURL(/\/bookings$/);
+
+    // A product nobody sells is neither a 400 nor an empty screen.
+    await page.goto('/bookings?product=submarine');
+    await expect(page.getByLabel('Product')).toHaveValue('all');
+    await expect(page.getByRole('button', { name: 'CG-HOTEL1' })).toBeVisible();
+});
