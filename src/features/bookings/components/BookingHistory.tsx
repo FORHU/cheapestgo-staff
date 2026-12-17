@@ -50,6 +50,12 @@ export function BookingHistory({ booking, onClose }: { booking: AdminBooking; on
                         <div><dt>Booking amount</dt><dd className="text-lg font-semibold tabular-nums">{money(booking)}</dd></div>
                         <div><dt>Customer</dt><dd>{customerDisplay(booking)}</dd></div>
                         <div><dt>Booked on</dt><dd>{booked(booking.createdAt)}</dd></div>
+                        {booking.type === 'hotel' && (
+                            <div><dt>Estimated margin after payment and exchange fees</dt>
+                                <dd>{booking.estimatedMarginPhp == null ? 'Unavailable for this booking' :
+                                    new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(booking.estimatedMarginPhp)}</dd>
+                            </div>
+                        )}
                         {booking.supplierReference && <div className="col-span-2"><dt>Supplier reference</dt><dd className="break-all font-mono text-xs">{booking.supplierReference}</dd></div>}
                     </dl>
                     {booking.source === 'flight_bookings' && booking.canCheckDuffelOrder &&
