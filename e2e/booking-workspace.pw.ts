@@ -11,7 +11,7 @@ test('reviews ticket evidence and keeps the chosen appearance on desktop and pho
         reference: 'CG-A72FQ9', supplierReference: 'ord_demo4251', canCheckDuffelOrder: true, brand: 'CheapestGo', customerName: 'Mara Reyes',
         summary: '5J 506 · Manila → Tokyo', ticketingStatus: 'Ticket issued', totalAmount: 278.50, currency: 'USD', createdAt: '2026-10-27T04:18:00Z' };
     const bookings = [flight,
-        { ...flight, id: 'hotel-2', source: 'bookings', type: 'hotel', status: 'confirmed', reference: 'CG-H89LK2', summary: 'Cebu City · Nov 4–7',
+        { ...flight, id: 'hotel-2', source: 'bookings', type: 'hotel', status: 'confirmed', reference: 'CG-H89LK2', estimatedMarginPhp: 370.84, markupAmount: 20.12, summary: 'Cebu City · Nov 4–7',
             ticketingStatus: null, supplierReference: 'stay_demo1003', customerName: 'Theo Lim', totalAmount: 312.20 },
         { ...flight, id: 'flight-3', brand: 'AirangGo', status: 'awaiting_ticket', reference: 'GG-E10MQ4', summary: '7C 2108 · Clark → Seoul',
             supplierReference: 'ord_demo7732', customerName: 'Lina Park', ticketingStatus: 'No ticket recorded', totalAmount: 184.10 },
@@ -47,6 +47,15 @@ test('reviews ticket evidence and keeps the chosen appearance on desktop and pho
     await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
     await expect(page.getByText('Cancellation failed', { exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('bookings-light.png') });
+    await page.route('**/api/v2/admin/bookings/bookings/hotel-2/history', route =>
+        route.fulfill({ json: { events: [], undated: [] } }));
+    await page.getByRole('button', { name: 'CG-H89LK2' }).click();
+    const stay = page.getByRole('dialog', { name: 'CG-H89LK2' });
+    await expect(stay).toContainText('Recorded markup before fees');
+    await expect(stay).toContainText('20.12');
+    await expect(stay).toContainText('Estimated margin after payment and exchange fees');
+    await expect(stay).toContainText('₱370.84');
+    await stay.getByRole('button', { name: 'Close booking details' }).click();
     const reference = page.getByRole('button', { name: flight.reference });
     await reference.click();
     const detail = page.getByRole('dialog', { name: flight.reference });

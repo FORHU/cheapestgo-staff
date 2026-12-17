@@ -15,6 +15,10 @@ export const reports = {
         description:
             'Sales before refunds, grouped by the currency the customer paid in. Includes confirmed hotel and golf bookings, and flights booked or awaiting a ticket.',
     },
+    markup: {
+        label: 'Hotel markup revenue',
+        description: 'Markup recorded on confirmed hotel bookings, before payment fees and refunds. Open a row to compare what travelers paid with the markup on each booking. Older bookings can have missing markup.',
+    },
     commission: {
         label: 'Commission and margin',
         description:
@@ -75,7 +79,7 @@ function params(report: Report, filters: Filters) {
 }
 export function fetchSummary(report: Report, filters: Filters, signal: AbortSignal) {
     const query = params(report, filters);
-    if (report === 'support' || report === 'revenue') query.set('charts', '1');
+    if (report === 'support' || report === 'revenue' || report === 'markup') query.set('charts', '1');
     return http.get<{ groups: Summary[]; asOf: string; activity?: ChatActivity; sales?: SalesTrend[] }>(
         `/admin/reports?${query}`,
         signal,
