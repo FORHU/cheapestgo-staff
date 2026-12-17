@@ -28,6 +28,8 @@ export interface AdminBooking {
     status:   string;
     totalAmount: number;
     amountKnown?: boolean;
+    estimatedMarginPhp?: number;
+    markupAmount?: number;
     currency: string;
     /** Typed as `string | Date` server-side; it is always a string by the time JSON lands. */
     createdAt: string;

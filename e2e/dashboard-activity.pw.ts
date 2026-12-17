@@ -89,6 +89,13 @@ async function sources(page: Page, baseURL: string, grants = permissions) {
                 base: null,
                 count: 1,
             };
+            if (report === 'markup') {
+                const fee = { ...g, currency: 'USD', segment: 'Markup charged', value: '19.30', base: '313.19' };
+                if (url.searchParams.has('group')) return json({ items: [{ ...fee, id: 'hotel-1', source: 'bookings',
+                    reference: 'CG-MARKUP', at: asOf, status: 'confirmed' }], hasMore: false, asOf });
+                return json({ groups: [fee], asOf, sales: [{ currency: 'USD', daysPerPoint: 1,
+                    periods: [{ from: '2026-12-14', to: '2026-12-14', amount: '19.30' }] }] });
+            }
             if (report === 'revenue')
                 return json({
                     asOf,
@@ -223,4 +230,17 @@ test('dashboard-only staff never request report, queue or alert data', async ({ 
     await expect(page.getByText('You’re all caught up.')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Business reports' })).toHaveCount(0);
     expect(paths.filter((p) => /\/reports|\/monitoring\/|\/support\//.test(p))).toEqual([]);
+});
+
+test('follows recorded hotel markup from the dashboard to a booking and its charge', async ({ page, baseURL }) => {
+    await sources(page, baseURL!);
+    await page.goto('/');
+    const card = page.getByRole('link', { name: 'Review hotel markup revenue' });
+    await expect(card).toContainText('USD 19.3');
+    await card.click();
+    await expect(page.getByRole('heading', { name: /Markup by day/ })).toBeVisible();
+    await page.getByRole('button', { name: /View records for CheapestGo/ }).click();
+    const row = page.getByRole('row').filter({ hasText: 'CG-MARKUP' });
+    await expect(row).toContainText('USD 19.3');
+    await expect(row).toContainText('USD 313.19');
 });

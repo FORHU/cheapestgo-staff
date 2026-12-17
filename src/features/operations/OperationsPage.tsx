@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ApiError, http } from '@/shared/lib/http';
 import { useSession } from '@/shared/auth/useSession';
 import { BrandInstances, useInstanceBrand } from '@/shared/nav/BrandScope';
+import { HotelMarkupSettings } from './HotelMarkupSettings';
 import { sectionFor } from '@/shared/nav/sections';
 import { Button } from '@/shared/components/ui/button';
 import { Gate, GridTable, date } from '@/features/monitoring/Controls';
@@ -346,6 +347,7 @@ export function OperationsPage({ slug }: { slug: OperationsSlug }) {
         <Gate needs={section.needs}>
             <section className="console-page">
                 <h1>{section.label}</h1>
+                {slug === 'settings' && <HotelMarkupSettings />}
                 <Content />
             </section>
         </Gate>
