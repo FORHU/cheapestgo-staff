@@ -3,7 +3,7 @@ import { periodLabel, reportDate, type SalesTrend } from './reports';
 
 const amounts = new Intl.NumberFormat('en', { maximumFractionDigits: 4 });
 
-export function SalesChart({ trend }: { trend: SalesTrend }) {
+export function SalesChart({ trend, metric = 'Sales' }: { trend: SalesTrend; metric?: 'Sales' | 'Markup' }) {
     const { currency, daysPerPoint, periods } = trend;
     const [index, setIndex] = useState(() =>
         Math.max(
@@ -23,7 +23,7 @@ export function SalesChart({ trend }: { trend: SalesTrend }) {
     return (
         <div className="mt-5 border-t pt-4">
             <h4 className="mb-3 text-sm font-semibold">
-                {daysPerPoint === 1 ? 'Sales by day' : `Sales per ${daysPerPoint}-day period`} · {currency}
+                {daysPerPoint === 1 ? metric + ' by day' : `${metric} per ${daysPerPoint}-day period`} · {currency}
             </h4>
             <div className="grid grid-cols-[auto_1fr] gap-x-3 text-xs text-muted-foreground">
                 <div aria-hidden="true" className="flex flex-col justify-between text-right tabular-nums">
@@ -32,7 +32,7 @@ export function SalesChart({ trend }: { trend: SalesTrend }) {
                 </div>
                 <div
                     role="group"
-                    aria-label={'Explore booked sales in ' + currency}
+                    aria-label={(metric === 'Markup' ? 'Explore markup in ' : 'Explore booked sales in ') + currency}
                     className="relative flex h-24 gap-px border-y"
                 >
                     <span

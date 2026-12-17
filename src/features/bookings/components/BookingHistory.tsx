@@ -50,6 +50,12 @@ export function BookingHistory({ booking, onClose }: { booking: AdminBooking; on
                         <div><dt>Booking amount</dt><dd className="text-lg font-semibold tabular-nums">{money(booking)}</dd></div>
                         <div><dt>Customer</dt><dd>{customerDisplay(booking)}</dd></div>
                         <div><dt>Booked on</dt><dd>{booked(booking.createdAt)}</dd></div>
+                        {booking.type === 'hotel' && booking.source === 'bookings' && (
+                            <div><dt>Recorded markup before fees</dt>
+                                <dd>{booking.markupAmount == null ? 'Unavailable for this booking' :
+                                    money({ ...booking, totalAmount: booking.markupAmount, amountKnown: true })}</dd>
+                            </div>
+                        )}
                         {booking.type === 'hotel' && (
                             <div><dt>Estimated margin after payment and exchange fees</dt>
                                 <dd>{booking.estimatedMarginPhp == null ? 'Unavailable for this booking' :

@@ -26,6 +26,7 @@ function amount(value: string | null, currency = '') {
 }
 function measure(report: Report) {
     if (report === 'support') return 'Average first reply (min)';
+    if (report === 'markup') return 'Recorded markup';
     if (report === 'refunds') return 'Amount at this stage';
     return 'Amount';
 }
@@ -297,9 +298,9 @@ function Records({
                                         <th>Created (UTC)</th>
                                         <th>Status</th>
                                         {!isCount(report) && (
-                                            <th>{report === 'support' ? 'First reply (min)' : 'Amount'}</th>
+                                            <th>{report === 'support' ? 'First reply (min)' : measure(report)}</th>
                                         )}
-                                        {group.segment === 'Gross margin' && <th>Booked sales</th>}
+                                        {(report === 'markup' || group.segment === 'Gross margin') && <th>{report === 'markup' ? 'Traveler paid' : 'Booked sales'}</th>}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -330,7 +331,7 @@ function Records({
                                                 <td>{new Date(row.at).toISOString().slice(0, 19).replace('T', ' ')}</td>
                                                 <td>{readable(row.status || 'Unknown')}</td>
                                                 {!isCount(report) && <td>{amount(row.value, group.currency)}</td>}
-                                                {group.segment === 'Gross margin' && (
+                                                {(report === 'markup' || group.segment === 'Gross margin') && (
                                                     <td>{amount(row.base, group.currency)}</td>
                                                 )}
                                             </tr>

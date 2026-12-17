@@ -82,6 +82,7 @@ function byCount(groups: Summary[], label: (g: Summary) => string) {
 
 const reportCards = {
     revenue: ['Booked sales', '/revenue'],
+    markup: ['Hotel markup revenue', '/revenue?report=markup'],
     bookings: ['Booking outcomes', '/analytics'],
     support: ['Customer chats', '/support-reports'],
     suppliers: ['Bookings by supplier', '/analytics?report=suppliers'],
@@ -118,11 +119,11 @@ function ReportCard({ report, filters, userId }: { report: Report; filters: Filt
         ) : (
             <p className={note}>Chat volume is unavailable.</p>
         );
-    } else if (report === 'revenue' || report === 'commission') {
+    } else if (report === 'revenue' || report === 'commission' || report === 'markup') {
         const measures = new Map<string, Summary[]>();
         for (const g of data.groups) {
             if (g.value === null || !g.currency) continue;
-            const key = report === 'revenue' ? g.currency : g.segment + ' · ' + g.currency;
+            const key = report !== 'commission' ? g.currency : g.segment + ' · ' + g.currency;
             const rows = measures.get(key) ?? [];
             rows.push(g);
             measures.set(key, rows);
@@ -133,13 +134,13 @@ function ReportCard({ report, filters, userId }: { report: Report; filters: Filt
                 const trend = data.sales?.find((s) => s.currency === label);
                 return (
                     <div key={label} className="space-y-2">
-                        <p className={report === 'revenue' ? metric : 'font-semibold tabular-nums'}>
+                        <p className={report !== 'commission' ? metric : 'font-semibold tabular-nums'}>
                             {label} {amount.toLocaleString('en', { maximumFractionDigits: 4 })}
                         </p>
                         {trend && (
                             <Columns
                                 values={trend.periods.map((p) => (p.amount === null ? null : Number(p.amount)))}
-                                label={'Daily booked sales in ' + label}
+                                label={(report === 'markup' ? 'Hotel markup in ' : 'Daily booked sales in ') + label}
                             />
                         )}
                         {!trend && (
@@ -149,6 +150,9 @@ function ReportCard({ report, filters, userId }: { report: Report; filters: Filt
                             />
                         )}
                         {report === 'revenue' && <p className={note}>Booked sales before refunds</p>}
+                        {report === 'markup' && <p className={note}>
+                            Recorded across {number(rows.reduce((n, g) => n + g.count, 0))} hotel bookings, before fees and refunds
+                        </p>}
                     </div>
                 );
             })
@@ -170,6 +174,9 @@ function ReportCard({ report, filters, userId }: { report: Report; filters: Filt
             </>
         );
     }
+    const missingMarkup = report === 'markup'
+        ? data?.groups.reduce((n, g) => n + (g.value === null ? g.count : 0), 0) ?? 0
+        : 0;
     const issues = data?.activity?.topics
         .filter((t) => t.key !== 'unclassified')
         .map((t) => ({ label: topicLabels[t.key] ?? t.key, value: t.count }))
@@ -178,6 +185,7 @@ function ReportCard({ report, filters, userId }: { report: Report; filters: Filt
         <>
             <Card title={title} href={href}>
                 {content}
+                {missingMarkup > 0 && <p className={note}>Markup unavailable for {number(missingMarkup)} {missingMarkup === 1 ? 'booking' : 'bookings'}.</p>}
             </Card>
             {report === 'support' && (
                 <Card title="Common support issues" href="/support-reports#common-issues">

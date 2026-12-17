@@ -58,13 +58,14 @@ const outcomeTitles = {
 } as const;
 
 export function ReportCharts({ report, groups, sales }: { report: Report; groups: Summary[]; sales?: SalesTrend[] }) {
-    if (report === 'revenue' || report === 'commission') {
+    if (report === 'revenue' || report === 'commission' || report === 'markup') {
         const panels = new Map<string, { title: string; currency: string; rows: Bar[] }>();
         for (const g of groups) {
             if (g.value === null || !g.currency) continue;
-            const key = g.segment + '/' + g.currency;
-            const panel = panels.get(key) ?? { title: g.segment, currency: g.currency, rows: [] };
-            panel.rows.push({ label: g.brand + ' · ' + g.product, value: Number(g.value) });
+            const title = report === 'markup' ? 'Recorded hotel markup' : g.segment;
+            const key = title + '/' + g.currency;
+            const panel = panels.get(key) ?? { title, currency: g.currency, rows: [] };
+            panel.rows.push({ label: g.brand + ' · ' + (report === 'markup' ? g.segment : g.product), value: Number(g.value) });
             panels.set(key, panel);
         }
         const missing = groups.reduce((sum, g) => sum + (g.value === null ? g.count : 0), 0);
@@ -83,11 +84,11 @@ export function ReportCharts({ report, groups, sales }: { report: Report; groups
                             <p className="mb-5 mt-1 text-sm text-muted-foreground">
                                 {report === 'revenue'
                                     ? 'Total booked sales before refunds'
-                                    : title + ' across the products shown'}
+                                    : report === 'markup' ? 'Markup before payment fees and refunds' : title + ' across the products shown'}
                                 {trend && rows.length === 1 && ' · ' + rows[0].label}
                             </p>
                             {(!trend || rows.length > 1) && <RankedBars rows={rows} currency={currency} />}
-                            {trend && <SalesChart key={trend.periods[0]?.from} trend={trend} />}
+                            {trend && <SalesChart key={trend.periods[0]?.from} trend={trend} metric={report === 'markup' ? 'Markup' : 'Sales'} />}
                         </figure>
                     );
                 })}
