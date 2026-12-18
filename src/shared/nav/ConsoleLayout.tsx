@@ -67,7 +67,7 @@ function ConsoleShell({ children }: { children: React.ReactNode }) {
                 </dialog>
             )}
             <div className="flex min-h-0 min-w-0 flex-col">
-                <header className="z-10 flex h-16 shrink-0 items-center justify-between gap-3 border-b bg-card/80 px-3 backdrop-blur-md sm:px-7 lg:h-[4.5rem] lg:px-10">
+                <header className="z-10 flex h-16 shrink-0 items-center justify-between gap-3 glass-bar border-b px-3 sm:px-7 lg:h-[4.5rem] lg:px-10">
                     <div className="flex min-w-0 items-center gap-2 text-[13px] sm:gap-3">
                         <Button aria-label="Open navigation" aria-expanded={menuOpen} aria-haspopup="dialog" variant="ghost" size="icon" className="lg:hidden" onClick={() => setMenuOpen(true)}><Menu /></Button>
                         <span aria-hidden className="hidden size-8 place-items-center rounded-lg border bg-card text-muted-foreground shadow-xs lg:grid"><PanelsTopLeft size={15} /></span>

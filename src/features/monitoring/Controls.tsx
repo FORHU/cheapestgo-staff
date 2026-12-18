@@ -174,7 +174,7 @@ export function Problem({ error }: { error: unknown }) {
               ? 'Access to this monitoring screen was refused.'
               : 'Monitoring is unavailable. Refresh to try again.';
     return (
-        <p role="alert" className="rounded-md border border-destructive p-3 text-destructive">
+        <p role="alert" className="callout callout-error text-destructive">
             {message}
         </p>
     );

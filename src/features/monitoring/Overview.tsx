@@ -233,7 +233,11 @@ function AlertList({ view }: { view: 'incidents' | 'rules' }) {
                                 .map((r) => [
                                     incidentLabel(r.alertname),
                                     r.service,
-                                    incidentLabel(r.severity),
+                                    r.severity ? (
+                                        <span key="severity" className={`log-level ${/crit|error|page|high/i.test(r.severity) ? 'tone-error' : /warn|medium/i.test(r.severity) ? 'tone-warn' : 'tone-info'}`}>
+                                            {incidentLabel(r.severity)}
+                                        </span>
+                                    ) : null,
                                     incidentLabel(r.status),
                                     date(r.first_seen),
                                 ])}

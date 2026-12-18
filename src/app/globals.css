@@ -30,6 +30,22 @@
   --ring: light-dark(#2563eb40, #6ea2ff55);
   --surface-shadow: 0 1px 2px light-dark(#0f172a0a, #0006), 0 1px 3px light-dark(#0f172a0d, #0000);
   --raised-shadow: 0 1px 2px light-dark(#0f172a0d, #0006), 0 8px 24px -12px light-dark(#0f172a24, #000a);
+  /* Glass: translucent surfaces over a soft colour wash, blurred so text stays easy to read. */
+  --glass: light-dark(rgb(255 255 255 / 0.66), rgb(17 26 42 / 0.58));
+  --glass-strong: light-dark(rgb(255 255 255 / 0.84), rgb(14 22 37 / 0.86));
+  --glass-field: light-dark(rgb(255 255 255 / 0.78), rgb(9 15 27 / 0.55));
+  --glass-border: light-dark(rgb(15 23 42 / 0.08), rgb(255 255 255 / 0.08));
+  --glass-highlight: inset 0 1px 0 light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.05));
+  --glass-shadow: 0 1px 2px light-dark(#0f172a0a, #0007), 0 10px 30px -14px light-dark(#1e3a8a29, #000c);
+  --wash:
+    radial-gradient(58rem 38rem at -8% -12%, light-dark(#3b82f642, #2563eb4a), transparent 62%),
+    radial-gradient(48rem 34rem at 104% -6%, light-dark(#8b5cf636, #7c3aed40), transparent 60%),
+    radial-gradient(52rem 40rem at 72% 112%, light-dark(#06b6d42e, #0891b233), transparent 60%);
+  --log-error: light-dark(#be123c, #fda4af);
+  --log-warn: light-dark(#b45309, #fcd34d);
+  --log-info: light-dark(#1d4ed8, #93c5fd);
+  --log-debug: light-dark(#475569, #a5b4c8);
+  --log-ok: light-dark(#047857, #6ee7b7);
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 :root[data-appearance="light"] { color-scheme: light; }
@@ -81,6 +97,8 @@
   body {
     @apply bg-background font-sans text-foreground;
     font-feature-settings: "cv11", "ss03";
+    background-image: var(--wash);
+    background-attachment: fixed;
   }
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   ::selection { background: color-mix(in srgb, var(--primary) 22%, transparent); }
@@ -89,7 +107,21 @@
   input[type="checkbox"], input[type="radio"], progress { accent-color: var(--primary); }
   ::placeholder { color: var(--muted-foreground); opacity: .8; }
   ::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
+  /* A suggestion list gets the same chevron as a select, not the platform's black triangle. */
+  :where(input[list]) { padding-right: 2.25rem; background-image: var(--select-chevron); background-repeat: no-repeat; background-position: right .65rem center; background-size: 1rem; }
+  input[list]::-webkit-calendar-picker-indicator { opacity: 0; }
   ::-webkit-calendar-picker-indicator:hover { opacity: .9; }
+
+  /* Links in the brand blue with a soft underline that firms up on hover, never the browser's purple. */
+  :where(a) { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; transition: color .15s, text-decoration-color .15s; }
+  :where(.console-page, .booking-drawer, dialog) :where(a:not([class]), a.underline, a[class~="text-primary"]) {
+    color: var(--primary); font-weight: 500;
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in srgb, var(--primary) 35%, transparent);
+  }
+  :where(.console-page, .booking-drawer, dialog) :where(a:not([class]), a.underline, a[class~="text-primary"]):hover {
+    text-decoration-color: var(--primary);
+  }
 
   /* Thin, quiet scrollbars in the rails and tables rather than the platform's default trough. */
   * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
@@ -99,7 +131,8 @@
    * Zero specificity, so a page's own utilities always win.
    */
   :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"], [type="submit"], [type="button"]), select, textarea) {
-    @apply rounded-lg border border-input bg-card text-sm text-foreground;
+    @apply rounded-lg border border-input text-sm text-foreground;
+    background-color: var(--glass-field);
     box-shadow: 0 1px 2px light-dark(#0f172a08, #0000);
     transition: border-color .15s, box-shadow .15s, background-color .15s;
   }
@@ -141,9 +174,10 @@
   .console-page footer { @apply flex-wrap; }
 
   /* Tables: one look everywhere, a quiet header band and a hover on each row. */
-  .console-page :where(table) { @apply w-full border-collapse bg-card text-sm; }
+  .console-page :where(table) { @apply w-full border-collapse text-sm; background-color: var(--glass); }
   .console-page :where(th) {
-    @apply bg-muted/60 px-4 py-3 text-left text-[11px] font-semibold tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase;
+    background-color: color-mix(in srgb, var(--muted) 55%, transparent);
+    @apply px-4 py-3 text-left text-[11px] font-semibold tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase;
   }
   .console-page :where(td) { @apply px-4 py-3.5 align-middle; }
   .console-page :where(thead tr) { @apply border-b; }
@@ -167,7 +201,8 @@
 
   .surface { @apply min-w-0 overflow-hidden rounded-xl border bg-card; box-shadow: var(--surface-shadow); }
   .staff-field {
-    @apply h-10 rounded-lg border border-input bg-card px-3 text-sm text-foreground;
+    @apply h-10 rounded-lg border border-input px-3 text-sm text-foreground;
+    background-color: var(--glass-field);
     box-shadow: 0 1px 2px light-dark(#0f172a08, #0000);
     transition: border-color .15s, box-shadow .15s;
   }
@@ -193,10 +228,27 @@
   .section-title { @apply text-base leading-tight font-semibold tracking-tight; }
   .meta-label { @apply text-[11px] font-semibold tracking-[0.08em] uppercase; }
   .icon-tile { @apply flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground ring-1 ring-primary/10; }
-  .side-rail { background: var(--rail); @apply border-r text-foreground; }
+  .side-rail { @apply border-r text-foreground; }
   .empty-state { @apply grid justify-items-center gap-2 rounded-xl border border-dashed bg-card px-6 py-12 text-center text-sm text-muted-foreground; }
   .callout { @apply flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-4 py-3 text-sm; }
   .callout-error { @apply border-destructive/25 bg-destructive/5; }
+  .callout-warn { @apply border-urgency-soon/30 bg-urgency-soon/8 text-foreground; }
+
+  /* Log levels and HTTP results: a tinted pill per level, so a scan down the column finds the errors. */
+  .log-level, .status-pill {
+    --tone: var(--log-debug);
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase;
+    color: var(--tone);
+    border-color: color-mix(in srgb, var(--tone) 28%, transparent);
+    background-color: color-mix(in srgb, var(--tone) 11%, transparent);
+  }
+  .status-pill { @apply normal-case tracking-normal tabular-nums; }
+  .log-level::before, .status-pill::before { content: ""; @apply size-1.5 rounded-full; background: var(--tone); }
+  .tone-error { --tone: var(--log-error); }
+  .tone-warn { --tone: var(--log-warn); }
+  .tone-info { --tone: var(--log-info); }
+  .tone-ok { --tone: var(--log-ok); }
+  .tone-debug { --tone: var(--log-debug); }
 
   .booking-drawer dt { @apply mb-1 text-xs font-medium text-muted-foreground; }
   @media (max-width: 47.99rem) {
@@ -219,3 +271,41 @@
 
 /* Outside the layers on purpose: a small button in a filter row still lines up with the fields. */
 .filter-bar button:not([aria-label]) { min-height: 2.5rem; }
+
+/*
+ * Glass. Outside the layers so it wins over a page's own bg-card: every panel, card, filter strip,
+ * rail and dialog turns translucent and blurs the colour wash behind it.
+ */
+.glass, .surface, .filter-bar, .empty-state, .side-rail, .glass-bar,
+.console-page :is(div, section, article, aside, form, ul, ol, nav, details, dl, fieldset).bg-card:not(.sticky, .absolute, .fixed) {
+  background-color: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  border-color: var(--glass-border);
+}
+.glass, .surface, .filter-bar, .empty-state,
+.console-page :is(div, section, article, aside, form, ul, ol, nav, details, dl, fieldset).bg-card.border:not(.sticky, .absolute, .fixed) {
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+.side-rail { background-color: var(--glass-strong); }
+.glass-bar { background-color: light-dark(rgb(255 255 255 / 0.6), rgb(12 19 33 / 0.55)); box-shadow: var(--glass-highlight); }
+.glass-strong, dialog.bg-card, .bg-popover {
+  background-color: var(--glass-strong);
+  -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  backdrop-filter: blur(24px) saturate(1.7);
+  border-color: var(--glass-border);
+}
+.empty-state { border-color: color-mix(in srgb, var(--border-strong) 70%, transparent); }
+
+/* Inline code and keys read as small chips, not the browser's bare monospace. */
+.console-page :where(code:not(pre code), kbd) {
+  font-family: var(--font-mono); font-size: .85em;
+  padding: .1em .4em; border-radius: .375rem;
+  background-color: color-mix(in srgb, var(--muted) 80%, transparent);
+  border: 1px solid var(--glass-border);
+}
+.console-page :where(pre) { background-color: color-mix(in srgb, var(--muted) 55%, transparent); }
+
+/* Underlined links everywhere: a soft brand-blue underline that firms up on hover. */
+:is(a, button).underline:not(:hover) { text-decoration-color: color-mix(in srgb, currentColor 38%, transparent); }
+:is(a, button).underline { text-underline-offset: 3px; text-decoration-thickness: 1px; }

@@ -46,7 +46,18 @@ type Event = {
     outcome?: string | null;
 };
 type EventPage = { rows: Event[]; total: number; pageSize?: number; end: number; limited: boolean };
-const link = 'break-all text-primary underline';
+const link = 'break-all font-medium text-primary underline decoration-primary/35 underline-offset-3 hover:decoration-primary';
+// Display only: a tinted pill per log level and per HTTP result, so errors stand out in a long list.
+function severityTone(level: string) {
+    const v = level.toUpperCase();
+    return v === 'ERROR' || v === 'FATAL' ? 'tone-error' : v.startsWith('WARN') ? 'tone-warn' : v === 'INFO' ? 'tone-info' : 'tone-debug';
+}
+const Severity = ({ value }: { value: string | null }) =>
+    value ? <span className={`log-level ${severityTone(value)}`}>{value}</span> : null;
+function statusTone(status: number, quiet: boolean) {
+    if (quiet) return 'tone-debug';
+    return status >= 500 ? 'tone-error' : status >= 400 ? 'tone-warn' : status >= 300 ? 'tone-info' : 'tone-ok';
+}
 const filterNames = ['search', 'endpoint', 'method', 'status', 'severity', 'category', 'trace'] as const;
 function responseMeaning(status: number) {
     const known: Record<number, string> = {
@@ -252,7 +263,7 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                 <>
                     <LocalCoverage source={query.data.local} />
                     {query.data.limited && (
-                        <p className="text-amber-500">
+                        <p className="callout callout-warn">
                             Showing a window of 1,000 matching events. Narrow the time range for other events.
                         </p>
                     )}
@@ -271,11 +282,7 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                                       r.status == null ? null : (
                                           <span
                                               title={responseMeaning(r.status)}
-                                              className={
-                                                  r.status === 499 && r.endpoint === '/api/v2/admin/support/stream'
-                                                      ? 'text-muted-foreground'
-                                                      : r.status >= 400 ? 'font-semibold text-destructive' : 'tabular-nums'
-                                              }
+                                              className={`status-pill ${statusTone(r.status, r.status === 499 && r.endpoint === '/api/v2/admin/support/stream')}`}
                                           >
                                               {r.status} · {responseMeaning(r.status)}
                                           </span>
@@ -286,7 +293,7 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                                   ]
                                 : [
                                       date(r.time),
-                                      r.severity,
+                                      <Severity key="severity" value={r.severity} />,
                                       r.service,
                                       r.event,
                                       traceLink(r, opt.range, until),
