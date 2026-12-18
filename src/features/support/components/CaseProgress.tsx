@@ -36,9 +36,9 @@ export function CaseProgress({ conversation: c, canWrite }: { conversation: Desk
                 }}>{editing ? 'Cancel' : 'Update progress'}</Button>}
         </div>
         {editing && canWrite && c.assignedAdminId && <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); change.mutate(false); }}>
-            <label>Traveler sees<select className="block rounded border bg-background p-2" value={state} onChange={e => setState(e.target.value)}>
+            <label>Traveler sees<select className="staff-field mt-1 block" value={state} onChange={e => setState(e.target.value)}>
                 {Object.entries(states).map(([key,label]) => <option value={key} key={key}>{label}</option>)}</select></label>
-            <label>Next update (your local time)<input className="block rounded border bg-background p-2" type="datetime-local"
+            <label>Next update (your local time)<input className="staff-field mt-1 block" type="datetime-local"
                 min={localTime(new Date(Date.now() + 60000).toISOString())} value={time} onChange={e => setTime(e.target.value)} /></label>
             <Button size="sm" disabled={change.isPending}>Save update</Button>
         </form>}

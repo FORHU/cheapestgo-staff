@@ -44,7 +44,7 @@ export function ThreadEscalations({ id, active, canSend }: { id: string; active:
             }
         }}>
             <label className="block text-xs font-semibold" htmlFor="escalation-department">Send to department</label>
-            <select id="escalation-department" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+            <select id="escalation-department" className="staff-field w-full"
                 value={department} disabled={send.isPending} onChange={e => { setDepartment(e.target.value as Department | ''); send.reset(); }}>
                 <option value="">Choose a department</option>
                 {Object.entries(departments).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

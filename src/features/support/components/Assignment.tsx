@@ -40,7 +40,7 @@ function AssignmentForm({ conversation, userId, onClose }: {
                 <Button type="button" size="sm" variant="outline" onClick={() => roster.refetch()}>Retry</Button>
             </> : <>
                 <label className="text-sm" htmlFor="assignment-colleague">Assign to</label>
-                <select id="assignment-colleague" className="rounded border bg-background p-1 text-sm"
+                <select id="assignment-colleague" className="staff-field h-9"
                     value={selected} onChange={event => { assign.reset(); setSelected(event.target.value); }}
                     disabled={!colleagues.length || assign.isPending}>
                     <option value="">{roster.isPending ? 'Loading colleagues…' : colleagues.length ? 'Choose a colleague' : 'No eligible colleagues'}</option>

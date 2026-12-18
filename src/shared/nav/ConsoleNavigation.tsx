@@ -45,8 +45,10 @@ export function ConsoleNavigation({ groups, pathname, loading, user, brand, onSi
         return (
             <li key={section.slug}>
                 <Link href={href} onClick={onClose} aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-9 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors ${active ? 'bg-secondary text-secondary-foreground shadow-[inset_3px_0_var(--primary)]' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}>
-                    <Icon size={16} strokeWidth={1.7} aria-hidden />
+                    className={`group/nav relative flex min-h-9 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors ${active ? 'bg-secondary text-secondary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}>
+                    {active && <span aria-hidden className="absolute inset-y-2 -left-3 w-[3px] rounded-r-full bg-primary" />}
+                    <Icon size={16} strokeWidth={active ? 2 : 1.75} aria-hidden
+                        className={active ? 'text-primary' : 'text-muted-foreground/80 transition-colors group-hover/nav:text-foreground'} />
                     {section.label}
                 </Link>
             </li>
@@ -55,17 +57,17 @@ export function ConsoleNavigation({ groups, pathname, loading, user, brand, onSi
 
     return (
         <div className="side-rail flex h-full min-h-0 w-full flex-col">
-            <div className="flex h-[4.5rem] shrink-0 items-center justify-between border-b border-border px-5">
+            <div className="flex h-16 shrink-0 items-center justify-between px-5 lg:h-[4.5rem]">
                 <Link href="/" onClick={onClose} aria-label={`${logoBrand} staff home`}><Brand brand={logoBrand} /></Link>
                 {onClose && <button type="button" onClick={onClose} aria-label="Close navigation" className="rounded-md p-2 hover:bg-accent"><X size={19} /></button>}
             </div>
-            <nav aria-label="Staff navigation" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-5">
+            <nav aria-label="Staff navigation" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 pt-2 pb-5">
                 {loading && <p role="status" className="px-3 text-sm text-muted-foreground">Loading workspace…</p>}
                 {groups.map(group => {
                     const ready = group.sections.filter(s => s.built);
                     return ready.length > 0 && (
                         <div key={group.label}>
-                            <h2 className="meta-label mb-1.5 px-3 text-muted-foreground">{group.label}</h2>
+                            <h2 className="mb-1.5 px-3 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground/75 uppercase">{group.label}</h2>
                             <ul className="space-y-0.5">{ready.map(row)}</ul>
                         </div>
                     );
@@ -81,13 +83,13 @@ export function ConsoleNavigation({ groups, pathname, loading, user, brand, onSi
                 {!loading && groups.length === 0 && <p className="px-3 text-sm text-muted-foreground">This account has no staff permissions.</p>}
             </nav>
             <AppearanceSelect />
-            <div className="flex shrink-0 items-center gap-2.5 border-t px-4 py-3">
-                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground text-sm font-semibold uppercase">{name.slice(0, 1)}</span>
+            <div className="mx-3 mb-3 flex shrink-0 items-center gap-2.5 rounded-xl border bg-muted/50 px-3 py-2.5">
+                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-indigo-500 text-sm font-semibold text-white uppercase shadow-sm">{name.slice(0, 1)}</span>
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium" title={name}>{name}</p>
                     {user?.role && <p className="truncate text-xs text-muted-foreground capitalize">{user.role.replaceAll('_', ' ')}</p>}
                 </div>
-                <button onClick={onSignOut} type="button" aria-label="Sign out" title="Sign out" className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground"><LogOut size={16} /></button>
+                <button onClick={onSignOut} type="button" aria-label="Sign out" title="Sign out" className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-card hover:text-destructive"><LogOut size={16} /></button>
             </div>
         </div>
     );

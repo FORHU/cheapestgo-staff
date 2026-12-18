@@ -126,7 +126,7 @@ export function LoginForm() {
                     <input
                         id="email" type="email" autoComplete="email" required
                         value={email} onChange={e => setEmail(e.target.value)}
-                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        className="staff-field w-full"
                     />
                 </div>
                 <div className="space-y-1.5">
@@ -134,7 +134,7 @@ export function LoginForm() {
                     <input
                         id="password" type="password" autoComplete="current-password" required
                         value={password} onChange={e => setPassword(e.target.value)}
-                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        className="staff-field w-full"
                     />
                 </div>
 

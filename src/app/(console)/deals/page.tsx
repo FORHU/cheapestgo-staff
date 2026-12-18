@@ -34,7 +34,7 @@ const PLACEHOLDER: Record<DealsTab, string> = {
 };
 
 const FIELD =
-    'h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
+    'staff-field';
 
 export default function DealsPage() {
     const { can, loading: sessionLoading } = useSession();
@@ -89,12 +89,12 @@ export default function DealsPage() {
                 </p>
             </header>
 
-            <nav className="flex flex-wrap gap-1">
+            <nav className="segmented">
                 {TABS.map(t => (
                     <Button
                         key={t.id}
                         size="sm"
-                        variant={tab === t.id ? 'secondary' : 'ghost'}
+                        variant="ghost"
                         onClick={() => openTab(t.id)}
                         aria-pressed={tab === t.id}
                     >
@@ -112,7 +112,7 @@ export default function DealsPage() {
                 </p>
             )}
 
-            <form onSubmit={submitSearch} className="flex flex-wrap items-end gap-2">
+            <form onSubmit={submitSearch} className="filter-bar">
                 <div className="flex flex-col gap-1">
                     <label htmlFor="q" className="text-xs text-muted-foreground">Search</label>
                     <input
@@ -136,7 +136,7 @@ export default function DealsPage() {
             {isPending && <DealsTableSkeleton />}
 
             {isError && (
-                <p className="text-sm text-destructive">
+                <p className="callout callout-error text-destructive">
                     {status === 401
                         ? 'Your session is not recognised — sign in again.'
                         : status === 403

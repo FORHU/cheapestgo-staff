@@ -173,7 +173,7 @@ function Events({ view }: { view: 'apis' | 'logs' }) {
                 }}
             />
             <form
-                className="flex flex-wrap items-end gap-3 text-sm"
+                className="filter-bar text-sm"
                 onSubmit={(e) => {
                     e.preventDefault();
                     setFilters(draft);

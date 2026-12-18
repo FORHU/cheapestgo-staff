@@ -40,8 +40,8 @@ export function BrandScope({ children, hasAirangGoApi }: { children: ReactNode; 
 export function BrandSelector() {
     const { brand, select } = useStaffBrand();
     return <label className="flex items-center gap-2 text-sm">
-        <span className="sr-only sm:not-sr-only">Brand</span>
-        <select className="staff-field max-w-32" value={brand} onChange={e => select(e.target.value as StaffBrand)}>
+        <span className="sr-only text-xs font-medium text-muted-foreground sm:not-sr-only">Brand</span>
+        <select className="staff-field h-9 max-w-36 font-medium" value={brand} onChange={e => select(e.target.value as StaffBrand)}>
             {brandOptions.map(b => <option value={b} key={b}>{b === 'All' ? 'All brands' : b}</option>)}
         </select>
     </label>;

@@ -8,7 +8,7 @@ import { http } from '@/shared/lib/http';
 import type { AdminBooking } from '@/features/bookings/types';
 
 type Props = { booking: AdminBooking; conversationId?: never } | { conversationId: string; booking?: never };
-const inputClass = 'block w-full rounded-md border bg-background p-2 text-sm';
+const inputClass = 'staff-field block w-full';
 
 export function RefundRequest(props: Props) {
     const [open, setOpen] = useState(false);

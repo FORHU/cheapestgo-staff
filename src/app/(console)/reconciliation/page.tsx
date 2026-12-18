@@ -61,19 +61,21 @@ export default function ReconciliationPage() {
                 </p>
             </header>
 
-            <div className="flex flex-wrap items-center gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-muted-foreground">Look back</span>
+                <div className="segmented">
                 {WINDOWS.map(d => (
                     <Button
                         key={d}
                         size="sm"
-                        variant={d === windowDays ? 'secondary' : 'outline'}
+                        variant="ghost"
                         aria-pressed={d === windowDays}
                         onClick={() => { setWindowDays(d); setRebuilding(null); }}
                     >
                         {d} days
                     </Button>
                 ))}
+                </div>
                 {isFetching && <span className="text-xs text-muted-foreground">updating…</span>}
             </div>
 
@@ -84,7 +86,7 @@ export default function ReconciliationPage() {
             {isPending && <UnrecordedTableSkeleton />}
 
             {isError && (
-                <p className="text-sm text-destructive">
+                <p className="callout callout-error text-destructive">
                     {refused
                         ? 'This account may not run the reconciliation — the API refused the request.'
                         : 'The reconciliation could not be run.'}

@@ -1,26 +1,36 @@
 @import "tailwindcss";
 
-/* The same alabaster, obsidian and route blue used by the storefront. */
+/*
+ * The staff console's design system.
+ *
+ * Same brand blue as the storefront, on a cooler, quieter canvas. Everything a page draws comes
+ * from these tokens, so light and dark stay in step and no page has to pick its own greys.
+ */
 :root {
   color-scheme: light dark;
-  --background: light-dark(#f1f4f8, #0b1320);
-  --foreground: light-dark(#0f172a, #f1f5f9);
-  --card: light-dark(#ffffff, #142031);
-  --primary: light-dark(#2563eb, #60a5fa);
-  --primary-foreground: light-dark(white, #0b1529);
-  --secondary: light-dark(#eff6ff, #192e50);
-  --secondary-foreground: light-dark(#1d4ed8, #bfdbfe);
-  --muted: light-dark(#eef2f6, #1c2a3b);
-  --muted-foreground: light-dark(#50617a, #a5b4c8);
-  --accent: light-dark(#eaf1fc, #23334b);
-  --destructive: light-dark(#be123c, #fda4af);
-  --border: light-dark(#dce3ed, #2a3951);
-  --input: light-dark(#c6d0df, #435269);
-  --urgency-soon: light-dark(#925006, #fbbf24);
+  --background: light-dark(#f5f7fb, #0a101c);
+  --foreground: light-dark(#0b1424, #eef2f8);
+  --card: light-dark(#ffffff, #111a2a);
+  --card-raised: light-dark(#ffffff, #162133);
+  --primary: light-dark(#2563eb, #6ea2ff);
+  --primary-foreground: light-dark(white, #07122a);
+  --secondary: light-dark(#eef4ff, #16284a);
+  --secondary-foreground: light-dark(#1d4ed8, #c7dbff);
+  --muted: light-dark(#f1f4f9, #172234);
+  --muted-foreground: light-dark(#5b6b82, #9aa9bf);
+  --accent: light-dark(#f0f4fa, #1b283c);
+  --destructive: light-dark(#dc2626, #fb7185);
+  --border: light-dark(#e3e8f0, #243248);
+  --border-strong: light-dark(#cfd7e3, #334462);
+  --input: light-dark(#d5dde8, #354560);
+  --urgency-soon: light-dark(#b45309, #fbbf24);
   --assistant: light-dark(#0f766e, #5eead4);
   --positive: light-dark(#047857, #6ee7b7);
-  --rail: light-dark(#f9fbfe, #101b2b);
-  --surface-shadow: 0 2px 6px light-dark(#2545690b, #0002);
+  --rail: light-dark(#ffffff, #0d1524);
+  --ring: light-dark(#2563eb40, #6ea2ff55);
+  --surface-shadow: 0 1px 2px light-dark(#0f172a0a, #0006), 0 1px 3px light-dark(#0f172a0d, #0000);
+  --raised-shadow: 0 1px 2px light-dark(#0f172a0d, #0006), 0 8px 24px -12px light-dark(#0f172a24, #000a);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 :root[data-appearance="light"] { color-scheme: light; }
 :root[data-appearance="dark"] { color-scheme: dark; }
@@ -34,12 +44,13 @@
 }
 
 @theme inline {
-  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--foreground);
-  --color-popover: var(--card);
+  --color-popover: var(--card-raised);
   --color-popover-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
@@ -52,6 +63,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--primary-foreground);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--primary);
   --color-urgency-now: var(--destructive);
@@ -59,33 +71,133 @@
   --color-urgency-later: var(--muted-foreground);
   --color-positive: var(--positive);
   --color-assistant: var(--assistant);
-  --radius-lg: 0.75rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
 }
 
 @layer base {
   * { @apply border-border; }
-  body { @apply bg-background font-sans text-foreground; }
+  body {
+    @apply bg-background font-sans text-foreground;
+    font-feature-settings: "cv11", "ss03";
+  }
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  ::selection { background: color-mix(in srgb, var(--primary) 22%, transparent); }
   button:not(:disabled), summary { cursor: pointer; }
   input, select, textarea { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"], progress { accent-color: var(--primary); }
+  ::placeholder { color: var(--muted-foreground); opacity: .8; }
+  ::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
+  ::-webkit-calendar-picker-indicator:hover { opacity: .9; }
+
+  /* Thin, quiet scrollbars in the rails and tables rather than the platform's default trough. */
+  * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+  /*
+   * Any field a page draws without the shared class still looks like part of the console.
+   * Zero specificity, so a page's own utilities always win.
+   */
+  :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"], [type="submit"], [type="button"]), select, textarea) {
+    @apply rounded-lg border border-input bg-card text-sm text-foreground;
+    box-shadow: 0 1px 2px light-dark(#0f172a08, #0000);
+    transition: border-color .15s, box-shadow .15s, background-color .15s;
+  }
+  :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"], [type="submit"], [type="button"]), select) {
+    @apply h-10 px-3;
+  }
+  :where(textarea) { @apply px-3 py-2.5 leading-relaxed; }
+  :where(select) {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: var(--select-chevron);
+    background-repeat: no-repeat;
+    background-position: right .65rem center;
+    background-size: 1rem;
+  }
+  :where(select[multiple]) { background-image: none; padding-right: .75rem; height: auto; }
+  :where(input, select, textarea):where(:hover:not(:disabled, :focus)) { border-color: var(--border-strong); }
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus-visible {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  :where(input, select, textarea):disabled { cursor: not-allowed; opacity: .6; background-color: var(--muted); }
+  :where(input[type="file"]) { @apply text-sm text-muted-foreground; }
+  :where(input[type="file"])::file-selector-button {
+    @apply mr-3 rounded-md border border-input bg-card px-3 py-1.5 text-sm font-medium text-foreground;
+    cursor: pointer;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
 }
 
 @layer components {
-  .console-page { @apply mx-auto w-full max-w-[96rem] space-y-6 px-4 py-6 sm:px-7 lg:px-9 lg:py-8; }
-  .console-page h1, .page-title { @apply text-[1.75rem] leading-tight font-semibold tracking-[-0.045em] sm:text-[2rem]; }
-  .console-page :where(table, input, select, textarea, section.rounded-lg, .border-dashed) { @apply bg-card; }
-  .console-page th { @apply bg-muted/70 py-3; }
-  .console-page td { @apply py-3; }
+  .console-page { @apply mx-auto w-full max-w-[96rem] space-y-6 px-4 py-6 sm:px-7 lg:px-10 lg:py-9; }
+  .console-page h1, .page-title { @apply text-2xl leading-tight font-semibold tracking-[-0.03em] text-foreground sm:text-[1.75rem]; }
+  .console-page :where(section.rounded-lg, .border-dashed) { @apply bg-card; }
   .console-page footer { @apply flex-wrap; }
+
+  /* Tables: one look everywhere, a quiet header band and a hover on each row. */
+  .console-page :where(table) { @apply w-full border-collapse bg-card text-sm; }
+  .console-page :where(th) {
+    @apply bg-muted/60 px-4 py-3 text-left text-[11px] font-semibold tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase;
+  }
+  .console-page :where(td) { @apply px-4 py-3.5 align-middle; }
+  .console-page :where(thead tr) { @apply border-b; }
+  .console-page :where(tbody tr) { @apply border-b border-border/80 transition-colors last:border-b-0; }
+  .console-page :where(tbody tr:hover) { background-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+
+  /* Disclosure rows read as controls, not as browser defaults with a triangle. */
+  .console-page :where(details > summary) { @apply list-none font-medium; }
+  .console-page :where(details > summary)::-webkit-details-marker { display: none; }
+  .console-page :where(details:not(.group) > summary)::before {
+    content: ""; display: inline-block; width: .45rem; height: .45rem; margin-right: .6rem;
+    border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(-45deg); transition: transform .15s; opacity: .6;
+  }
+  .console-page :where(details[open]:not(.group) > summary)::before { transform: translateY(-3px) rotate(45deg); }
+
+  /* An unstyled alert line becomes a callout instead of loose red text. */
+  .console-page :where(p[role="alert"], div[role="alert"]):not([class*="text-destructive"], [class*="border"], [class*="bg-"]) {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-foreground;
+  }
+
   .surface { @apply min-w-0 overflow-hidden rounded-xl border bg-card; box-shadow: var(--surface-shadow); }
-  .staff-field { @apply h-10 rounded-lg border border-input bg-card px-3 text-sm transition-colors hover:border-muted-foreground/60 focus-visible:border-primary; }
-  .section-title { @apply text-lg leading-tight font-semibold tracking-tight; }
-  .meta-label { @apply text-[11px] font-semibold tracking-[0.1em] uppercase; }
-  .icon-tile { @apply flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground; }
+  .staff-field {
+    @apply h-10 rounded-lg border border-input bg-card px-3 text-sm text-foreground;
+    box-shadow: 0 1px 2px light-dark(#0f172a08, #0000);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .staff-field:hover:not(:disabled, :focus) { border-color: var(--border-strong); }
+  .staff-field:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring); }
+  select.staff-field { padding-right: 2.25rem; }
+  textarea.staff-field { @apply h-auto min-h-24 py-2.5 leading-relaxed; }
+
+  /* Filter rows: a labelled control strip on its own card. */
+  .filter-bar { @apply flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4; box-shadow: var(--surface-shadow); }
+  .filter-bar label { @apply text-xs font-medium text-muted-foreground; }
+  .filter-bar label :where(input, select) { @apply text-foreground; }
+
+  /* A small set of views or ranges: one pill track, the chosen option raised out of it. */
+  .segmented { @apply inline-flex w-fit flex-wrap items-center gap-1 rounded-xl border bg-muted/70 p-1; }
+  .segmented > :where(button, a) { @apply min-h-8 rounded-lg px-3 text-[13px] font-medium text-muted-foreground; }
+  .segmented > :where(button, a):hover { @apply text-foreground; background-color: color-mix(in srgb, var(--card) 60%, transparent); }
+  .segmented > :where([aria-pressed="true"], [aria-current="page"], [aria-selected="true"]) {
+    @apply bg-card text-foreground; box-shadow: var(--surface-shadow);
+  }
+  .segmented > :where([aria-pressed="true"], [aria-current="page"], [aria-selected="true"]):hover { @apply bg-card; }
+
+  .section-title { @apply text-base leading-tight font-semibold tracking-tight; }
+  .meta-label { @apply text-[11px] font-semibold tracking-[0.08em] uppercase; }
+  .icon-tile { @apply flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground ring-1 ring-primary/10; }
   .side-rail { background: var(--rail); @apply border-r text-foreground; }
+  .empty-state { @apply grid justify-items-center gap-2 rounded-xl border border-dashed bg-card px-6 py-12 text-center text-sm text-muted-foreground; }
+  .callout { @apply flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-4 py-3 text-sm; }
+  .callout-error { @apply border-destructive/25 bg-destructive/5; }
+
   .booking-drawer dt { @apply mb-1 text-xs font-medium text-muted-foreground; }
   @media (max-width: 47.99rem) {
     .booking-list thead { @apply sr-only; }
@@ -104,3 +216,6 @@
     .booking-amount { grid-area: amount; }
   }
 }
+
+/* Outside the layers on purpose: a small button in a filter row still lines up with the fields. */
+.filter-bar button:not([aria-label]) { min-height: 2.5rem; }

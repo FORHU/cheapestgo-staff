@@ -25,7 +25,7 @@ import { AddDestinationForm } from '@/features/destinations/components/AddDestin
 const PAGE_SIZES = [10, 20, 50, 100];
 
 const FIELD =
-    'h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
+    'staff-field';
 
 export default function DestinationsPage() {
     const { can, loading: sessionLoading } = useSession();
@@ -102,7 +102,7 @@ export default function DestinationsPage() {
                 />
             )}
 
-            <form onSubmit={submitSearch} className="flex flex-wrap items-end gap-2">
+            <form onSubmit={submitSearch} className="filter-bar">
                 <div className="flex flex-col gap-1">
                     <label htmlFor="q" className="text-xs text-muted-foreground">Search</label>
                     {/* Submitted rather than debounced: every other server-side search in this
@@ -142,7 +142,7 @@ export default function DestinationsPage() {
             {isPending && <DestinationsTableSkeleton />}
 
             {isError && (
-                <p className="text-sm text-destructive">
+                <p className="callout callout-error text-destructive">
                     {status === 401
                         ? 'Your session is not recognised — sign in again.'
                         : status === 403

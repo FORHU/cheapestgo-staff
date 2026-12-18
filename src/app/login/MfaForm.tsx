@@ -78,7 +78,7 @@ export function MfaForm({ initialStep, onVerified, onRestart }: {
                     <input key={step} id="mfa-code" type="text" inputMode="numeric" autoComplete="one-time-code"
                         autoFocus required pattern={`[0-9]{${digits}}`} maxLength={digits} value={code}
                         onChange={e => setCode(e.target.value)} aria-describedby="mfa-help"
-                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                        className="staff-field w-full" />
                 </div>
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <Button className="w-full" disabled={busy} type="submit">{busy ? 'Verifying…' : emailStep ? 'Continue' : 'Verify and sign in'}</Button>
