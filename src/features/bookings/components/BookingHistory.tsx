@@ -9,6 +9,7 @@ import { RefundRequest } from '@/features/refunds/RefundRequest';
 import { booked, money, products, statusLabel } from '../lib/bookingDisplay';
 import { customerDisplay } from '../lib/customerDisplay';
 import { StatusBadge } from './StatusBadge';
+import { HotelBookingEarnings } from './HotelBookingEarnings';
 import { DuffelOrderPanel } from './DuffelOrderPanel';
 import type { AdminBooking } from '../types';
 
@@ -22,7 +23,7 @@ function eventTitle(label: string) {
 
 export function BookingHistory({ booking, onClose }: { booking: AdminBooking; onClose: () => void }) {
     const dialog = useRef<HTMLDialogElement>(null);
-    const { user } = useSession();
+    const { user, can } = useSession();
     const { Icon, label } = products[booking.type];
     const history = useQuery({
         queryKey: ['bookings', 'history', user?.id, booking.source, booking.id],
@@ -50,7 +51,7 @@ export function BookingHistory({ booking, onClose }: { booking: AdminBooking; on
                         <div><dt>Booking amount</dt><dd className="text-lg font-semibold tabular-nums">{money(booking)}</dd></div>
                         <div><dt>Customer</dt><dd>{customerDisplay(booking)}</dd></div>
                         <div><dt>Booked on</dt><dd>{booked(booking.createdAt)}</dd></div>
-                        {booking.type === 'hotel' && booking.source === 'bookings' && (
+                        {booking.type === 'hotel' && booking.source === 'bookings' && !can('reports.view') && (
                             <div><dt>Recorded markup before fees</dt>
                                 <dd>{booking.markupAmount == null ? 'Unavailable for this booking' :
                                     money({ ...booking, totalAmount: booking.markupAmount, amountKnown: true })}</dd>
@@ -64,6 +65,8 @@ export function BookingHistory({ booking, onClose }: { booking: AdminBooking; on
                         )}
                         {booking.supplierReference && <div className="col-span-2"><dt>Supplier reference</dt><dd className="break-all font-mono text-xs">{booking.supplierReference}</dd></div>}
                     </dl>
+                    {booking.source === 'bookings' && can('reports.view') && user &&
+                        <HotelBookingEarnings id={booking.id} brand={booking.brand} userId={user.id} />}
                     {booking.source === 'flight_bookings' && booking.canCheckDuffelOrder &&
                         <DuffelOrderPanel bookingId={booking.id} brand={booking.brand} userId={user?.id} />}
                     <section aria-label="Booking history" className="space-y-4 border-t pt-5">

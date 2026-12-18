@@ -47,11 +47,20 @@ test('reviews ticket evidence and keeps the chosen appearance on desktop and pho
     await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
     await expect(page.getByText('Cancellation failed', { exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('bookings-light.png') });
+    await page.route('**/api/v2/admin/bookings/bookings/hotel-2/earnings*', route => {
+        const usd = (amount: number) => ({ amount, currency: 'USD' });
+        return route.fulfill({ json: { supplierCost: usd(292.08), beforeMarkup: usd(292.08), markup: usd(20.12),
+            travelerPaid: usd(312.20), stripeFee: usd(9.38), stripeNet: usd(302.82), income: usd(10.74), converted: false } });
+    });
     await page.route('**/api/v2/admin/bookings/bookings/hotel-2/history', route =>
         route.fulfill({ json: { events: [], undated: [] } }));
     await page.getByRole('button', { name: 'CG-H89LK2' }).click();
     const stay = page.getByRole('dialog', { name: 'CG-H89LK2' });
-    await expect(stay).toContainText('Recorded markup before fees');
+    const earnings = stay.getByRole('region', { name: 'Booking earnings' });
+    await expect(earnings).toContainText('Original price before markup');
+    for (const amount of ['292.08', '20.12', '312.20', '9.38', '302.82', '10.74']) {
+        await expect(earnings).toContainText(amount);
+    }
     await expect(stay).toContainText('20.12');
     await expect(stay).toContainText('Estimated margin after payment and exchange fees');
     await expect(stay).toContainText('₱370.84');

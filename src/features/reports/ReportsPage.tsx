@@ -1,5 +1,6 @@
 'use client';
 
+import { HotelMarkupSettings } from '@/features/operations/HotelMarkupSettings';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -60,6 +61,7 @@ function Viewer({ userId, initial, selectedReport }: { userId: string; initial: 
         return initial !== 'support' && saved && Object.hasOwn(reports, saved) ? saved as Report : selectedReport;
     });
     const { brand } = useStaffBrand();
+    const { can } = useSession();
     const [filters, setFilters] = useState(() => {
         const defaults = { ...initialFilters(), brand };
         const params = new URLSearchParams(window.location.search);
@@ -99,7 +101,12 @@ function Viewer({ userId, initial, selectedReport }: { userId: string; initial: 
     });
     return (
         <div className="console-page">
-            <h1>{initial === 'support' ? 'Chat reports' : initial === 'revenue' ? 'Revenue' : 'Analytics'}</h1>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1>{initial === 'support' ? 'Chat reports' : initial === 'revenue' ? 'Revenue' : 'Analytics'}</h1>
+                {initial === 'revenue' && can('bookings.view') &&
+                    <Link className="text-sm font-medium text-primary underline" href="/bookings?product=hotel">Review hotel booking earnings</Link>}
+            </div>
+            {initial === 'revenue' && <HotelMarkupSettings />}
             <form
                 onSubmit={apply}
                 aria-label="Report filters"
