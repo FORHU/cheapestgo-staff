@@ -11,6 +11,7 @@ import { actionErrorMessage } from '@/features/support/lib/errors';
 import { NON_HUMAN_SENDERS, type SupportMessageView } from '@/features/support/types';
 import { Composer } from '@/features/support/components/Composer';
 import { attachmentHref } from '@/features/support/api/desk.api';
+import { CaseProgress } from './CaseProgress';
 import { Assignment, Holder } from './Assignment';
 import { InternalNotes } from './InternalNotes';
 import { ThreadEscalations } from './Escalations';
@@ -109,6 +110,7 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
                 )}
             </header>
 
+            {mayReply && !resolved && <CaseProgress key={id} conversation={data.conversation} canWrite={mayAct} />}
             {mayAct && actionError && (
                 <p className="border-b bg-destructive/5 px-6 py-2 text-xs text-destructive" role="alert">
                     {actionErrorMessage(actionError)}

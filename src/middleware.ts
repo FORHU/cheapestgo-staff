@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { isAirangGoRead, STAFF_API_PREFIX } from './shared/lib/instanceApi';
+import { isAirangGoRead, isHotelEarningsRead, STAFF_API_PREFIX } from './shared/lib/instanceApi';
 
 /**
  * The door.
@@ -28,11 +28,11 @@ export function middleware(req: NextRequest) {
         const path = pathname.slice(prefix.length);
         const airangGo = req.method === 'GET' && isAirangGoRead(path, req.nextUrl.searchParams);
         if (prefix === STAFF_API_PREFIX && !airangGo) return new NextResponse(null, { status: 404 });
-        if (airangGo && !process.env.AIRANGGO_API_ORIGIN) {
+        if (airangGo && !process.env.AIRANGGO_API_ORIGIN && !isHotelEarningsRead(path)) {
             return NextResponse.json({ error: 'BRAND_SOURCE_UNAVAILABLE', message: 'The AirangGo API is unavailable in this environment.' },
                 { status: 503, headers: { 'Cache-Control': 'no-store' } });
         }
-        const origin = airangGo ? process.env.AIRANGGO_API_ORIGIN : process.env.API_ORIGIN;
+        const origin = (airangGo && process.env.AIRANGGO_API_ORIGIN) || process.env.API_ORIGIN;
         const target = new URL(origin ?? 'http://localhost:4000/api/v2');
         target.pathname = target.pathname.replace(/\/$/, '') + path;
         target.search = req.nextUrl.search;

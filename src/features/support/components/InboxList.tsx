@@ -70,6 +70,8 @@ export function InboxList({ queue, filter, selectedId, limit, expanded }: {
                             {row.customerEmail?.slice(0, 1) || <MessageSquareText size={15} />}
                         </span>
                         <div className="min-w-0 flex-1">
+                            {row.status !== 'resolved' && row.nextUpdateAt && Date.parse(row.nextUpdateAt) <= Date.now() &&
+                                <span className="text-xs font-semibold text-destructive">Update overdue</span>}
                             <p className="truncate text-sm font-semibold" title={row.customerEmail ?? undefined}>{row.customerEmail ?? 'Signed-out visitor'}</p>
                             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                                 <span className="font-mono">{row.reference}</span>

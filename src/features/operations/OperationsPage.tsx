@@ -348,7 +348,7 @@ export function OperationsPage({ slug }: { slug: OperationsSlug }) {
             <section className="console-page">
                 <h1>{section.label}</h1>
                 {slug === 'settings' && <HotelMarkupSettings />}
-                <Content />
+                {slug === 'settings' ? <BrandInstances><Content /></BrandInstances> : <Content />}
             </section>
         </Gate>
     );
