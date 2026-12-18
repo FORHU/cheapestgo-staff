@@ -45,8 +45,8 @@ function AuditViewer({ userId }: { userId: string }) {
     return (
         <div className="console-page">
             <h1>Audit log</h1>
-            <form aria-label="Audit filters" onSubmit={apply} className="space-y-3">
-                <div className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-5 [&_label]:space-y-1">
+            <form aria-label="Audit filters" onSubmit={apply} className="surface space-y-4 p-4">
+                <div className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-5 [&_label]:grid [&_label]:gap-1.5 [&_label]:text-xs [&_label]:font-medium [&_label]:text-muted-foreground">
                     <label>
                         <span>Staff email or ID</span>
                         <input {...fields('staff')} type="search" maxLength={200} />

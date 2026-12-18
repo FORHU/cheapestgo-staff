@@ -34,7 +34,7 @@ const STATUSES: { id: StaffStatus; label: string }[] = [
 ];
 
 const FIELD =
-    'h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
+    'staff-field';
 
 export default function StaffPage() {
     const { can, user, loading: sessionLoading } = useSession();
@@ -120,7 +120,7 @@ export default function StaffPage() {
             </header>
             {canInvite && inviting && <InviteStaff roles={roles} onClose={() => setInviting(false)} />}
             {directory && <>
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="filter-bar">
                 <div className="flex flex-col gap-1">
                     <label htmlFor="q" className="text-xs text-muted-foreground">Search</label>
                     <input
@@ -175,7 +175,7 @@ export default function StaffPage() {
             {isPending && <StaffTableSkeleton />}
 
             {isError && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="callout callout-error text-destructive">
                     {refused
                         ? 'This account may not read staff — the API refused the request.'
                         : 'The staff list could not be read.'}

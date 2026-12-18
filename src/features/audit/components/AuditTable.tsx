@@ -1,4 +1,3 @@
-import { Badge } from '@/shared/components/ui/badge';
 import { Fragment, useState } from 'react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
@@ -91,15 +90,14 @@ export function AuditTable({ rows }: { rows: AuditEntry[] }) {
                                         className="rounded focus-visible:outline-primary hover:underline"
                                         onClick={() => setOpenId(openId === e.id ? null : e.id)}
                                     >
-                                        <Badge
-                                            variant="outline"
+                                        <span
                                             className={cn(
-                                                'font-normal font-mono text-xs',
-                                                NOTABLE.has(e.action) && 'text-destructive border-destructive/30',
+                                                'log-level font-medium normal-case tracking-normal',
+                                                NOTABLE.has(e.action) ? 'tone-error' : 'tone-info',
                                             )}
                                         >
                                             {e.action} <span aria-hidden>{openId === e.id ? '▴' : '▾'}</span>
-                                        </Badge>
+                                        </span>
                                     </button>
                                 </td>
                                 <td className="max-w-[20rem] px-3 py-2">

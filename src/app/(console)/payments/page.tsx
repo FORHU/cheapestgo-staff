@@ -29,7 +29,7 @@ const PRODUCTS: { id: PaymentProduct | ''; label: string }[] = [
 ];
 
 const FIELD =
-    'h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
+    'staff-field';
 
 export default function PaymentsPage() {
     const { can, loading: sessionLoading } = useSession();
@@ -80,12 +80,12 @@ export default function PaymentsPage() {
                 </p>
             </header>
 
-            <div className="flex gap-2" aria-label="Payment views">
-                <Button variant={view === 'stripe' ? 'default' : 'outline'} onClick={() => { setView('stripe'); setOpenId(null); }}>Stripe activity</Button>
-                <Button variant={view === 'records' ? 'default' : 'outline'} onClick={() => { setView('records'); setOpenId(null); }}>Booking payment records</Button>
+            <div className="segmented" role="group" aria-label="Payment views">
+                <Button variant="ghost" aria-pressed={view === 'stripe'} onClick={() => { setView('stripe'); setOpenId(null); }}>Stripe activity</Button>
+                <Button variant="ghost" aria-pressed={view === 'records'} onClick={() => { setView('records'); setOpenId(null); }}>Booking payment records</Button>
             </div>
             {view === 'stripe' ? <StripeActivity onSelect={setOpenId} canReadBookings={can('bookings.view')} /> : <>
-            <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
+            <form onSubmit={submit} className="filter-bar">
                 <div className="flex flex-col gap-1">
                     <label htmlFor="search" className="text-xs text-muted-foreground">Search</label>
                     <input
@@ -152,7 +152,7 @@ export default function PaymentsPage() {
 
             {isPending && <PaymentsTableSkeleton />}
             {isError && (
-                <p className="text-sm text-destructive">
+                <p className="callout callout-error text-destructive">
                     {refused
                         ? 'This account may not read payments — the API refused the request.'
                         : 'The payments could not be read.'}

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Providers } from '@/app/providers';
 import mark from '@/shared/components/brand-mark.svg';
 import { ClientMonitoring } from './client-monitoring';
+import '@fontsource-variable/inter';
 import './globals.css';
 
 /**
