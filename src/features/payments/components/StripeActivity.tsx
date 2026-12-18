@@ -41,7 +41,7 @@ interface Activity {
     captured: string | null;
     bookings: { id: string; reference: string }[];
 }
-const field = 'block h-9 rounded-md border bg-background px-2 text-sm';
+const field = 'staff-field block';
 
 export function StripeActivity({
     onSelect,
@@ -53,7 +53,7 @@ export function StripeActivity({
     const [kind, setKind] = useState<Kind>('intents');
     return (
         <section className="space-y-4">
-            <label className="block text-sm">
+            <label className="grid w-fit gap-1.5 text-xs font-medium text-muted-foreground">
                 Stripe records
                 <select className={field} value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
                     <option value="intents">Transactions</option>
@@ -104,7 +104,7 @@ function ActivityList({
     const [to, setTo] = useState('');
     return (
         <>
-            <form onSubmit={apply} className="flex flex-wrap items-end gap-3 text-sm">
+            <form onSubmit={apply} className="filter-bar text-sm">
                 <label>
                     From (UTC)
                     <input

@@ -146,14 +146,14 @@ function Notifications({
                 aria-expanded={open}
                 aria-controls={open ? 'staff-notifications' : undefined}
                 aria-label={'Notifications' + (unread ? ', ' + unread + ' unread' : '')}
-                className="relative grid size-10 place-items-center rounded-md hover:bg-muted"
+                className="relative grid size-9 place-items-center rounded-lg border bg-card text-muted-foreground shadow-xs transition-colors hover:bg-muted hover:text-foreground"
                 onClick={() => setOpen(!open)}
             >
                 <Bell size={19} aria-hidden />
                 {unread > 0 && (
                     <span
                         aria-hidden
-                        className="absolute -right-0.5 -top-0.5 rounded-full bg-primary px-1.5 text-[10px] font-bold leading-4 text-primary-foreground"
+                        className="absolute -right-1.5 -top-1.5 rounded-full bg-primary px-1.5 text-[10px] font-bold leading-4 text-primary-foreground ring-2 ring-card"
                     >
                         {unread > 99 ? '99+' : unread}
                     </span>
@@ -163,12 +163,12 @@ function Notifications({
                 <section
                     id="staff-notifications"
                     aria-label="Notifications"
-                    className="absolute right-0 top-full z-40 mt-2 max-h-[65dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border bg-card shadow-xl"
+                    className="absolute right-0 top-full z-40 mt-2 max-h-[65dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border bg-popover shadow-[var(--raised-shadow)]"
                 >
-                    <div className="flex items-center justify-between gap-2 border-b p-3">
+                    <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
                         <h2 className="font-semibold">Notifications</h2>
                         {unread > 0 && (
-                            <button className="text-xs text-primary" onClick={() => read(notices.map((n) => n.key))}>
+                            <button className="text-xs font-medium text-primary hover:underline" onClick={() => read(notices.map((n) => n.key))}>
                                 Mark all as read
                             </button>
                         )}
@@ -189,7 +189,7 @@ function Notifications({
                                         read([n.key]);
                                         setOpen(false);
                                     }}
-                                    className="block px-3 py-2.5 hover:bg-muted"
+                                    className="block px-4 py-3 transition-colors hover:bg-muted"
                                 >
                                     <span className="text-sm font-medium">
                                         {!seen.includes(n.key) && (
@@ -207,7 +207,7 @@ function Notifications({
                     </ul>
                     {incidents && openIncidents.data?.hasMore && (
                         <Link
-                            className="block border-t p-3 text-sm text-primary"
+                            className="block border-t px-4 py-3 text-sm font-medium text-primary hover:bg-muted"
                             href={incidentPage + '#open-incidents'}
                             onClick={() => setOpen(false)}
                         >

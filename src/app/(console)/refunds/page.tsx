@@ -84,7 +84,7 @@ export default function RefundsPage() {
                 <label className="text-sm">
                     Refund status{' '}
                     <select
-                        className="rounded-md border bg-background p-2"
+                        className="staff-field"
                         value={status}
                         onChange={(e) => {
                             setStatus(e.target.value as Status);
@@ -106,7 +106,7 @@ export default function RefundsPage() {
             {queue.isPending && <p role="status">Loading refunds…</p>}
             {queue.isError && <p role="alert">{queue.error.message}</p>}
             {action.isError && (
-                <p role="alert" className="text-destructive">
+                <p role="alert" className="callout callout-error text-destructive">
                     {action.error.message}
                 </p>
             )}

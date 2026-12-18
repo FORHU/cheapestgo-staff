@@ -32,10 +32,10 @@ function DepartmentInbox() {
             {queue.data && <p className="mt-1 text-sm text-muted-foreground">{departments[queue.data.department]} queue</p>}
         </header>
         <div className="surface">
-            <div role="group" aria-label="Escalation status" className="flex gap-1 border-b p-2">
-                {(['open', 'handled'] as const).map(s => <Button key={s} size="sm" variant={status === s ? 'secondary' : 'ghost'}
+            <div role="group" aria-label="Escalation status" className="border-b p-3"><div className="segmented">
+                {(['open', 'handled'] as const).map(s => <Button key={s} size="sm" variant="ghost"
                     aria-pressed={s === status} onClick={() => { setStatus(s); setPage(1); handle.reset(); }}>{s === 'open' ? 'Open' : 'Handled'}</Button>)}
-            </div>
+            </div></div>
             {queue.isPending && <p className="p-5 text-sm" role="status">Loading escalations…</p>}
             {queue.isError && <p role="alert" className="p-5 text-sm">Could not load your queue. <Button size="sm" variant="outline" onClick={() => queue.refetch()}>Retry</Button></p>}
             {queue.isSuccess && (queue.data.items.length === 0 ? <p className="p-5 text-sm text-muted-foreground">No {status} escalations on this page.</p>

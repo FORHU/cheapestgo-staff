@@ -54,25 +54,25 @@ function ConsoleShell({ children }: { children: React.ReactNode }) {
     const navigation = { groups, pathname, loading, user, brand, onSignOut: signOut };
 
     return (
-        <div className="grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[14rem_minmax(0,1fr)]">
+        <div className="grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[15.5rem_minmax(0,1fr)]">
             <a href="#workspace" className="sr-only z-50 bg-card p-3 focus:not-sr-only focus:absolute">Skip to workspace</a>
             <aside className="hidden min-h-0 lg:block"><ConsoleNavigation {...navigation} /></aside>
             {menuOpen && (
                 <dialog ref={dialog} aria-label="Workspace navigation" onClose={() => setMenuOpen(false)}
                     onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
-                    className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent backdrop:bg-slate-950/50">
+                    className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm">
                     <div className="h-full w-72 max-w-[85vw]">
                         <ConsoleNavigation {...navigation} onClose={() => dialog.current?.close()} />
                     </div>
                 </dialog>
             )}
             <div className="flex min-h-0 min-w-0 flex-col">
-                <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-card px-3 sm:px-7 lg:h-[4.5rem] lg:px-9">
+                <header className="z-10 flex h-16 shrink-0 items-center justify-between gap-3 glass-bar border-b px-3 sm:px-7 lg:h-[4.5rem] lg:px-10">
                     <div className="flex min-w-0 items-center gap-2 text-[13px] sm:gap-3">
                         <Button aria-label="Open navigation" aria-expanded={menuOpen} aria-haspopup="dialog" variant="ghost" size="icon" className="lg:hidden" onClick={() => setMenuOpen(true)}><Menu /></Button>
-                        <PanelsTopLeft size={16} aria-hidden className="hidden text-muted-foreground lg:block" />
+                        <span aria-hidden className="hidden size-8 place-items-center rounded-lg border bg-card text-muted-foreground shadow-xs lg:grid"><PanelsTopLeft size={15} /></span>
                         <span className="hidden shrink-0 text-muted-foreground md:inline">Staff console</span>
-                        {section && <><ChevronRight size={13} aria-hidden className="shrink-0 text-muted-foreground" /><span className="truncate font-medium">{section.label}</span></>}
+                        {section && <><ChevronRight size={13} aria-hidden className="hidden shrink-0 text-muted-foreground/60 sm:block" /><span className="hidden truncate font-semibold text-foreground sm:inline">{section.label}</span></>}
                     </div>
                     <div className="flex shrink-0 items-center gap-1 sm:gap-3">
                         <BrandSelector />
@@ -81,7 +81,7 @@ function ConsoleShell({ children }: { children: React.ReactNode }) {
                     </div>
                 </header>
                 <main id="workspace" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-auto">
-                    {sharedPage && brand !== 'All' && <p className="border-b bg-secondary px-4 py-2 text-sm">Both brands share this {pathname === '/users' ? 'staff directory' : pathname === '/crons' ? 'schedule' : 'catalogue'}.</p>}
+                    {sharedPage && brand !== 'All' && <p className="border-b border-primary/15 bg-secondary/70 px-4 py-2 text-sm text-secondary-foreground sm:px-7 lg:px-10">Both brands share this {pathname === '/users' ? 'staff directory' : pathname === '/crons' ? 'schedule' : 'catalogue'}.</p>}
                     {pathname === '/mobile' && brand !== 'All' ? <div className="console-page">
                         <h1>{section?.label}</h1>
                         <p>Device registrations have no recorded storefront. Device totals are available under All brands.</p>

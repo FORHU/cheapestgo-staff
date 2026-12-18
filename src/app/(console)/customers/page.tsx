@@ -39,7 +39,7 @@ const SORTS: { id: CustomerView['sort']; label: string }[] = [
 ];
 
 const FIELD =
-    'h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
+    'staff-field';
 
 export default function CustomersPage() {
     const { can, loading: sessionLoading } = useSession();
@@ -96,7 +96,7 @@ export default function CustomersPage() {
                 <p className="text-sm text-muted-foreground">Accounts, and what they have booked.</p>
             </header>
 
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="filter-bar">
                 <div className="flex flex-col gap-1">
                     <label htmlFor="q" className="text-xs text-muted-foreground">Search</label>
                     <input
@@ -151,7 +151,7 @@ export default function CustomersPage() {
                 `admin` role literal alone — #106 is unmerged — so somebody holding `users.view`
                 without that role lands here. */}
             {isError && (
-                <p className="text-sm text-destructive">
+                <p className="callout callout-error text-destructive">
                     {refused
                         ? 'This account may not read customers — the API refused the request.'
                         : 'The customers could not be read.'}

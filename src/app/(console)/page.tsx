@@ -91,16 +91,16 @@ function Stats() {
             </header>
             {isError ? <p role="alert" className="surface px-5 py-5 text-sm text-destructive">
                 {refused ? 'This account may not read these figures.' : 'Platform totals could not be read.'}
-            </p> : <dl className="surface grid grid-cols-2 lg:grid-cols-4">
+            </p> : <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {metrics.map(({ label, value, unit, icon: Icon, href }) => (
-                    <div key={label} className="relative min-w-0 border-b px-4 py-5 odd:border-r nth-last-[-n+2]:border-b-0 sm:px-6 lg:border-r lg:border-b-0 lg:py-6 lg:last:border-r-0">
-                        <dt className="flex items-center gap-2 text-xs font-medium text-muted-foreground sm:text-sm">
-                            <Icon size={16} className="shrink-0 text-primary" aria-hidden />
-                            {href ? <Link href={href} aria-label={'View ' + label.toLowerCase() + ' details'} className="after:absolute after:inset-0 hover:underline">{label}</Link> : label}
+                    <div key={label} className="surface group relative min-w-0 p-5 transition-[box-shadow,border-color] hover:border-border-strong hover:shadow-[var(--raised-shadow)] sm:p-6">
+                        <dt className="flex items-center justify-between gap-3 text-sm font-medium text-muted-foreground">
+                            {href ? <Link href={href} aria-label={'View ' + label.toLowerCase() + ' details'} className="after:absolute after:inset-0 group-hover:text-foreground">{label}</Link> : label}
+                            <span className="icon-tile size-10 rounded-xl"><Icon size={18} aria-hidden /></span>
                         </dt>
-                        <dd className="mt-3 flex flex-wrap items-baseline gap-2">
-                            {isPending ? <Skeleton className="h-8 w-20" /> : <>
-                                <span className="text-[1.65rem] leading-tight font-semibold tracking-[-0.055em] wrap-anywhere tabular-nums sm:text-3xl">{value}</span>
+                        <dd className="mt-4 flex flex-wrap items-baseline gap-2">
+                            {isPending ? <Skeleton className="h-9 w-28" /> : <>
+                                <span className={`leading-tight font-semibold tracking-[-0.035em] wrap-anywhere tabular-nums ${String(value ?? '').length > 16 ? 'text-xl' : 'text-[1.75rem] sm:text-3xl'}`}>{value}</span>
                                 {unit && <span className="text-xs font-medium text-muted-foreground">{unit}</span>}
                             </>}
                         </dd>

@@ -182,10 +182,14 @@ function JobContent() {
                                 j.schedule,
                                 j.last ? date(j.last.last_run) : 'Never observed since tracking began',
                                 <>
-                                    {j.last ? outcome(j.last.status) : 'No run recorded'}
+                                    {j.last ? (
+                                        <span className={`status-pill ${j.last.status == null ? 'tone-debug' : j.last.status >= 200 && j.last.status < 400 ? 'tone-ok' : 'tone-error'}`}>
+                                            {outcome(j.last.status)}
+                                        </span>
+                                    ) : 'No run recorded'}
                                     {j.expected &&
                                         (!j.last || Date.parse(j.last.last_run) < Date.parse(j.expected)) && (
-                                            <p className="text-amber-500">Expected run missing · {date(j.expected)}</p>
+                                            <p className="mt-1.5 text-xs font-medium text-urgency-soon">Expected run missing · {date(j.expected)}</p>
                                         )}
                                 </>,
                                 date(j.last?.last_success),
