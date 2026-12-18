@@ -1,6 +1,6 @@
 import { diagnosticsSections } from '../../features/monitoring/diagnostics-sections';
 import { operationsSections } from '../../features/monitoring/operations-sections';
-import { isAiAdmin, type Permission } from '../auth/permissions';
+import { isStaffAdmin, type Permission } from '../auth/permissions';
 
 /**
  * What this console covers, and who sees each part of it.
@@ -126,7 +126,7 @@ export const sectionFor = (slug: string): Section | null => BY_SLUG.get(slug) ??
  */
 export function navFor(can: (p: Permission) => boolean, role?: string | null): SectionGroup[] {
     const visible = NAV
-        .map(g => ({ ...g, sections: g.sections.filter(s => can(s.needs) && (!s.adminOnly || isAiAdmin(role))) }))
+        .map(g => ({ ...g, sections: g.sections.filter(s => can(s.needs) && (!s.adminOnly || isStaffAdmin(role))) }))
         .filter(g => g.sections.length > 0);
     const monitoring = visible.find(group => group.label === 'System Monitoring');
     const platform = visible.find(group => group.label === 'Platform');

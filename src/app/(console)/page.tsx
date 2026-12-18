@@ -11,7 +11,7 @@ import {
 import { landingFor } from '@/shared/nav/sections';
 import { useStaffBrand } from '@/shared/nav/BrandScope';
 import { useSession } from '@/shared/auth/useSession';
-import { isAiAdmin } from '@/shared/auth/permissions';
+import { isStaffAdmin } from '@/shared/auth/permissions';
 import { ApiError } from '@/shared/lib/http';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -34,10 +34,14 @@ export default function Dashboard() {
 
     return (
         <div className="console-page">
-            <h1 className="page-title">Operations overview</h1>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="page-title">Operations overview</h1>
+                {isStaffAdmin(user?.role) && can('system_settings.manage') &&
+                    <Button variant="outline" asChild><Link href="/settings#hotel-markup">Manage hotel markup</Link></Button>}
+            </div>
             <Stats />
             <DashboardCharts />
-            {isAiAdmin(user?.role) && can('system_settings.manage') && <section className="surface p-5" aria-label="AI workspace">
+            {isStaffAdmin(user?.role) && can('system_settings.manage') && <section className="surface p-5" aria-label="AI workspace">
                 <h2 className="section-title">AI workspace</h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                     <Button asChild variant="outline"><Link href="/ai-usage">View usage and cost</Link></Button>
