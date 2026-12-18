@@ -61,6 +61,8 @@ export interface SupportMessageView {
 export type InboxFilter = 'unassigned' | 'mine' | 'assigned' | 'resolved';
 
 export interface DeskConversation extends SupportConversationView {
+    waitingOn?: string;
+    nextUpdateAt?: string | null;
     assignedAdminId: string | null;
     assignedAdminName?: string | null;
 }
