@@ -22,10 +22,25 @@ import {
 
 type View = 'apis' | 'integrations' | 'logs' | 'errors';
 const titles = { apis: 'APIs', integrations: 'Integrations', logs: 'Logs', errors: 'Errors' };
+
+/**
+ * Which client reported the failure, in words a person reading the inbox can act on.
+ *
+ * `flutter` is what the app sends and what the free-text search matches, but it names the
+ * toolkit rather than the thing the guest was holding, so it is not what gets shown.
+ */
+const surfaceLabels: Record<string, string> = {
+    cheapestgo: 'CheapestGo website',
+    airanggo:   'AirangGo website',
+    staff:      'Staff console',
+    flutter:    'Mobile app',
+};
+const surfaceLabel = (s: string) => surfaceLabels[s] ?? s;
 type Event = {
     time: string;
     event: string;
     service: string;
+    surface: string | null;
     environment: string | null;
     severity: string | null;
     method: string | null;
@@ -105,6 +120,7 @@ function eventDetail(r: Event, range: string, end: number) {
                         : null,
                     'Time taken': r.duration == null ? null : number(r.duration, ' ms'),
                     Service: r.service,
+                    'Reported by': r.surface && surfaceLabel(r.surface),
                     Environment: r.environment,
                     Severity: r.severity,
                     Message: r.event,
