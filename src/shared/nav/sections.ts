@@ -91,6 +91,7 @@ export const NAV: SectionGroup[] = [
         label: 'People',
         sections: [
             { slug: 'customers', label: 'Customers', needs: 'users.view', blurb: 'Accounts, their trips and their history.', built: true },
+            { slug: 'price-alerts', label: 'Price alerts', needs: 'users.view', blurb: 'Fare alerts travellers have set.', built: true },
             { slug: 'users',     label: 'Staff',     needs: 'staff.view', blurb: 'Who works here and what they may do.', built: true },
         ],
     },

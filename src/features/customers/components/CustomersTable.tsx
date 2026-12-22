@@ -13,7 +13,7 @@ function day(value: string | null) {
 
 const COLUMNS = ['Name', 'Email', 'Status', 'Bookings', 'Last booking', 'Joined'];
 
-export function CustomersTable({ rows }: { rows: Customer[] }) {
+export function CustomersTable({ rows, onOpen }: { rows: Customer[]; onOpen?: (id: string) => void }) {
     return (
         <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">
@@ -33,7 +33,11 @@ export function CustomersTable({ rows }: { rows: Customer[] }) {
                 <tbody className="divide-y">
                     {rows.map(c => (
                         <tr key={c.id} className="hover:bg-accent/40">
-                            <td className="max-w-[16rem] truncate px-3 py-2">{c.name}</td>
+                            <td className="max-w-[16rem] truncate px-3 py-2">
+                                {onOpen
+                                    ? <button aria-haspopup="dialog" className="truncate font-semibold text-primary hover:underline" onClick={() => onOpen(c.id)}>{c.name}</button>
+                                    : c.name}
+                            </td>
                             {/* Selectable rather than a mailto link: the common action here is
                                 copying the address to look it up elsewhere, not writing to it. */}
                             <td className="max-w-[20rem] truncate px-3 py-2 text-muted-foreground" title={c.email}>
