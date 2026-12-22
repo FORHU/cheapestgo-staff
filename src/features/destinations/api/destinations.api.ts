@@ -22,7 +22,7 @@ export function fetchDestinations(page: number, pageSize: number, q: string): Pr
  * Create one destination.
  *
  * `action` is what selects the operation — the same route also serves `update` and `delete`,
- * neither of which this console sends. `city` and `country` are required by the service and a
+ * which `DestinationActions` sends. `city` and `country` are required by the service and a
  * missing one is a 400 `VALIDATION_ERROR`; `image_url` and `average_price` are optional.
  *
  * `average_price` must be a **number**: the service tests `typeof body.average_price ===

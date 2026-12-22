@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import type { Destination } from '@/features/destinations/types';
+import { DestinationActions } from './DestinationActions';
 
 function day(value: string | null) {
     if (!value) return '—';
@@ -53,14 +54,15 @@ function Thumb({ url, alt }: { url: string | null; alt: string }) {
 }
 
 const COLUMNS = ['City', 'Country', 'Image', 'Average price', 'Created'];
+const MANAGED_COLUMNS = [...COLUMNS, 'Manage'];
 
-export function DestinationsTable({ rows }: { rows: Destination[] }) {
+export function DestinationsTable({ rows, manage = false }: { rows: Destination[]; manage?: boolean }) {
     return (
         <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">
                 <thead className="border-b bg-muted/40">
                     <tr>
-                        {COLUMNS.map(c => (
+                        {(manage ? MANAGED_COLUMNS : COLUMNS).map(c => (
                             <th
                                 key={c}
                                 scope="col"
@@ -81,6 +83,7 @@ export function DestinationsTable({ rows }: { rows: Destination[] }) {
                                 {price(d.average_price)}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{day(d.created_at)}</td>
+                            {manage && <td className="px-3 py-2"><DestinationActions destination={d} /></td>}
                         </tr>
                     ))}
                 </tbody>

@@ -18,6 +18,9 @@ export type BookingType = 'hotel' | 'flight' | 'golf';
  */
 export type BookingProduct = BookingType | 'all';
 
+/** `attention` narrows to bookings a person has to act on; api-v2 says why on each row. */
+export type BookingView = 'all' | 'attention';
+
 export interface AdminBooking {
     id:       string;
     /** Empty string when the row has no user, never undefined — the API guarantees that. */
@@ -43,6 +46,8 @@ export interface AdminBooking {
     summary?: string;
     /** The booker's name — the hotel holder, or the flight's first-submitted passenger. Absent when the row has none to give. */
     customerName?: string;
+    /** Why this booking needs a person (a stuck ticket, a failed refund), or null when it does not. */
+    attention?: string | null;
 }
 
 /** The endpoint answers with the page itself, not a `{ success, data }` envelope. */

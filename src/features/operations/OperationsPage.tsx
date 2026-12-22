@@ -8,6 +8,7 @@ import { ApiError, http } from '@/shared/lib/http';
 import { useSession } from '@/shared/auth/useSession';
 import { BrandInstances, useInstanceBrand } from '@/shared/nav/BrandScope';
 import { HotelMarkupSettings } from './HotelMarkupSettings';
+import { RunJobNow, SupplierCheckNow, jobName } from './OpsControls';
 import { sectionFor } from '@/shared/nav/sections';
 import { Button } from '@/shared/components/ui/button';
 import { Gate, GridTable, date } from '@/features/monitoring/Controls';
@@ -34,7 +35,7 @@ type Screens = {
     duffel: { recentCalls?: Call[]; calls: Call[]; configured: boolean; balances: { currency: string; available: number }[] | null };
     mobile: { versions: { platform: string | null; version: string | null; devices: number; last: string | null }[] };
     communication: { transport: string; configured: boolean; html: string };
-    crons: { jobs: Job[] };
+    crons: { jobs: Job[]; runnable?: string[] };
     settings: {
         brand: string;
         sender: string;
@@ -309,6 +310,7 @@ const screens: Record<OperationsSlug, () => ReactNode> = {
                         'HTTP status',
                         'Duration',
                         'Last success',
+                        ...(data.runnable ? ['Run'] : []),
                     ]}
                     rows={data.jobs.map((j) => [
                         j.endpoint,
@@ -317,6 +319,9 @@ const screens: Record<OperationsSlug, () => ReactNode> = {
                         j.last?.status,
                         j.last && j.last.duration_ms + ' ms',
                         date(j.last?.last_success),
+                        ...(data.runnable ? [data.runnable.includes(jobName(j.endpoint))
+                            ? <RunJobNow key="run" name={jobName(j.endpoint)} />
+                            : <span key="run" className="text-xs text-muted-foreground">Scheduler only</span>] : []),
                     ])}
                 />
             )}
@@ -348,6 +353,7 @@ export function OperationsPage({ slug }: { slug: OperationsSlug }) {
             <section className="console-page">
                 <h1>{section.label}</h1>
                 {slug === 'settings' && <HotelMarkupSettings />}
+                {slug === 'settings' && <SupplierCheckNow />}
                 {slug === 'settings' ? <BrandInstances><Content /></BrandInstances> : <Content />}
             </section>
         </Gate>

@@ -12,6 +12,7 @@ import { NON_HUMAN_SENDERS, type SupportMessageView } from '@/features/support/t
 import { Composer } from '@/features/support/components/Composer';
 import { attachmentHref } from '@/features/support/api/desk.api';
 import { CaseProgress } from './CaseProgress';
+import { PrioritySelect } from './DeskControls';
 import { Assignment, Holder } from './Assignment';
 import { InternalNotes } from './InternalNotes';
 import { ThreadEscalations } from './Escalations';
@@ -79,6 +80,7 @@ export function Thread({ id, customer }: { id: string; customer?: string | null 
                 {user && can('support.conversations.assign') && !resolved && (
                     <Assignment key={data.conversation.assignedAdminId} conversation={data.conversation} userId={user.id} />
                 )}
+                {mayAct && <PrioritySelect conversationId={data.conversation.id} />}
                 {mayAct && (
                     <div className="flex items-center gap-2">
                         {user?.id === data.conversation.assignedAdminId && <Button

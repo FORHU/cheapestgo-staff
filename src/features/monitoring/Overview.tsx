@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import { useStaffBrand, useInstanceBrand } from '@/shared/nav/BrandScope';
 import { incidentLabel, useOpenIncidents } from './incidentFeed';
+import { IncidentActions } from '@/features/operations/OpsControls';
 import { useSession } from '@/shared/auth/useSession';
 import {
     Controls,
@@ -227,7 +228,7 @@ function AlertList({ view }: { view: 'incidents' | 'rules' }) {
                         <p role="status">Recorded incidents are unavailable.</p>
                     ) : recorded.data ? (
                         <GridTable
-                            headers={['Incident', 'Service', 'Severity', 'State', 'Started']}
+                            headers={['Incident', 'Service', 'Severity', 'State', 'Started', 'Action']}
                             rows={(recorded.data.rows ?? [])
                                 .filter((r) => r.alertname)
                                 .map((r) => [
@@ -240,6 +241,7 @@ function AlertList({ view }: { view: 'incidents' | 'rules' }) {
                                     ) : null,
                                     incidentLabel(r.status),
                                     date(r.first_seen),
+                                    <IncidentActions key="act" id={r.id} status={r.status} />,
                                 ])}
                             empty="No open incidents on this page."
                         />

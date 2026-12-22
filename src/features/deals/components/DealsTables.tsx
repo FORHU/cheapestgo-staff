@@ -1,3 +1,4 @@
+import { VoucherActions } from './VoucherControls';
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
@@ -51,6 +52,7 @@ export function DealsTableSkeleton() {
 /* ── Vouchers ─────────────────────────────────────────────────────────────── */
 
 const VOUCHER_COLUMNS = ['Code', 'Description', 'Discount', 'Category', 'Validity', 'Usage', 'Status'];
+const MANAGED_VOUCHER_COLUMNS = [...VOUCHER_COLUMNS, 'Manage'];
 
 /** `25%`, or a bare `25` for a fixed amount — the column has no currency field beside it. */
 function discount(v: Voucher): string {
@@ -72,9 +74,9 @@ function voucherStatus(v: Voucher): { label: string; tone?: string } {
     return { label: 'active' };
 }
 
-export function VouchersTable({ rows }: { rows: Voucher[] }) {
+export function VouchersTable({ rows, manage = false }: { rows: Voucher[]; manage?: boolean }) {
     return (
-        <Shell columns={VOUCHER_COLUMNS}>
+        <Shell columns={manage ? MANAGED_VOUCHER_COLUMNS : VOUCHER_COLUMNS}>
             {rows.map(v => {
                 const status = voucherStatus(v);
                 const used = v.times_used ?? 0;
@@ -98,6 +100,7 @@ export function VouchersTable({ rows }: { rows: Voucher[] }) {
                         <td className="px-3 py-2">
                             <Badge variant="outline" className={cn('font-normal', status.tone)}>{status.label}</Badge>
                         </td>
+                        {manage && <td className="px-3 py-2"><VoucherActions voucher={v} /></td>}
                     </tr>
                 );
             })}
