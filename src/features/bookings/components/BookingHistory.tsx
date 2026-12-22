@@ -11,6 +11,7 @@ import { customerDisplay } from '../lib/customerDisplay';
 import { StatusBadge } from './StatusBadge';
 import { HotelBookingEarnings } from './HotelBookingEarnings';
 import { DuffelOrderPanel } from './DuffelOrderPanel';
+import { BookingActions } from './BookingActions';
 import type { AdminBooking } from '../types';
 
 type Fact = { label: string; detail: string | null };
@@ -51,6 +52,8 @@ export function BookingHistory({ booking, onClose }: { booking: AdminBooking; on
                         <div><dt>Booking amount</dt><dd className="text-lg font-semibold tabular-nums">{money(booking)}</dd></div>
                         <div><dt>Customer</dt><dd>{customerDisplay(booking)}</dd></div>
                         <div><dt>Booked on</dt><dd>{booked(booking.createdAt)}</dd></div>
+                        {booking.attention && <div className="col-span-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3">
+                            <dt className="font-semibold text-destructive">Needs attention</dt><dd>{booking.attention}</dd></div>}
                         {booking.type === 'hotel' && booking.source === 'bookings' && !can('reports.view') && (
                             <div><dt>Recorded markup before fees</dt>
                                 <dd>{booking.markupAmount == null ? 'Unavailable for this booking' :
@@ -94,6 +97,7 @@ export function BookingHistory({ booking, onClose }: { booking: AdminBooking; on
                             </div>}
                         </>}
                     </section>
+                    <BookingActions booking={booking} />
                     {booking.source && <RefundRequest booking={booking} />}
                 </div>
             </div>
