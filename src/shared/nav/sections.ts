@@ -67,6 +67,7 @@ export const NAV: SectionGroup[] = [
             { slug: 'payments',       label: 'Payments',       needs: 'payments.view', blurb: 'Charges and refunds as Stripe reports them.', built: true },
             { slug: 'refunds',        label: 'Refunds',        needs: 'payments.refund.approve', blurb: 'Review refund requests and track their outcome.', built: true },
             { slug: 'reconciliation', label: 'Reconciliation', needs: 'payments.view', blurb: 'Charges that succeeded with no booking behind them.', built: true  },
+            { slug: 'pricing',        label: 'Pricing',        needs: 'system_settings.manage', adminOnly: true, blurb: 'Markup rules by brand, route and dates.', built: true },
         ],
     },
     {
