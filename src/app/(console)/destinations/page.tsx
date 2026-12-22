@@ -161,7 +161,7 @@ export default function DestinationsPage() {
                         </p>
                     ) : (
                         <>
-                            <DestinationsTable rows={data.data} />
+                            <DestinationsTable rows={data.data} manage={mayCreate} />
 
                             <footer className="flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
                                 <span>
