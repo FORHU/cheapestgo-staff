@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { AlertTriangle, ChevronRight } from 'lucide-react';
 
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { BookingHistory } from './BookingHistory';
@@ -44,6 +44,8 @@ export function BookingsTable({ rows }: { rows: AdminBooking[] }) {
                                     <td className="booking-state px-4 lg:px-5">
                                         <StatusBadge status={b.status} />
                                         {b.ticketingStatus && <p className="mt-1 text-xs text-muted-foreground">{b.ticketingStatus}</p>}
+                                        {b.attention && <p className="mt-1 flex items-center gap-1 text-xs font-medium text-destructive">
+                                            <AlertTriangle size={12} aria-hidden />{b.attention}</p>}
                                     </td>
                                     <td className="booking-customer px-4 lg:px-5">{customerDisplay(b)}</td>
                                     <td className="booking-amount whitespace-nowrap px-4 text-right font-semibold tabular-nums lg:px-5">{money(b)}</td>

@@ -63,6 +63,7 @@ export const NAV: SectionGroup[] = [
         label: 'Commerce',
         sections: [
             { slug: 'bookings',       label: 'Bookings',       needs: 'bookings.view', blurb: 'Every reservation, across hotels, flights and golf.', built: true },
+            { slug: 'schedule-changes', label: 'Schedule changes', needs: 'bookings.view', blurb: 'Flights an airline changed after we sold them.', built: true },
             { slug: 'payments',       label: 'Payments',       needs: 'payments.view', blurb: 'Charges and refunds as Stripe reports them.', built: true },
             { slug: 'refunds',        label: 'Refunds',        needs: 'payments.refund.approve', blurb: 'Review refund requests and track their outcome.', built: true },
             { slug: 'reconciliation', label: 'Reconciliation', needs: 'payments.view', blurb: 'Charges that succeeded with no booking behind them.', built: true  },

@@ -9,7 +9,7 @@ import { ApiError } from '@/shared/lib/http';
 import { Button } from '@/shared/components/ui/button';
 import { useBookings } from '@/features/bookings/hooks/queries';
 import { BookingsTable, BookingsTableSkeleton } from '@/features/bookings/components/BookingsTable';
-import type { BookingProduct } from '@/features/bookings/types';
+import type { BookingProduct, BookingView } from '@/features/bookings/types';
 
 /**
  * Brand is deliberately absent. The console's own Brand control already scopes every
@@ -36,10 +36,13 @@ function BookingsSearch() {
     // The key is the search alone. Were the product in it, writing the chosen product back to
     // the address bar would remount this and throw away whatever was being typed.
     const product = PRODUCTS.find(p => p.value === params.get('product'))?.value ?? 'all';
-    return <BookingResults key={q} initialQuery={q} initialProduct={product} />;
+    const view: BookingView = params.get('view') === 'attention' ? 'attention' : 'all';
+    return <BookingResults key={q} initialQuery={q} initialProduct={product} initialView={view} />;
 }
 
-function BookingResults({ initialQuery, initialProduct }: { initialQuery: string; initialProduct: BookingProduct }) {
+function BookingResults({ initialQuery, initialProduct, initialView }: {
+    initialQuery: string; initialProduct: BookingProduct; initialView: BookingView;
+}) {
     const { can, loading: sessionLoading } = useSession();
     const router = useRouter();
     const pathname = usePathname();
@@ -47,9 +50,10 @@ function BookingResults({ initialQuery, initialProduct }: { initialQuery: string
     const [draft, setDraft] = useState(initialQuery);   // what is being typed
     const [query, setQuery] = useState(initialQuery);   // what has been submitted
     const [product, setProduct] = useState(initialProduct);
+    const [view, setView] = useState<BookingView>(initialView);
     const [page, setPage] = useState(1);
 
-    const { data, isPending, isFetching, isError, error } = useBookings(page, query, product, can('bookings.view'));
+    const { data, isPending, isFetching, isError, error } = useBookings(page, query, product, can('bookings.view'), view);
 
     // Nothing is drawn until it is known what may be drawn — the same rule as the sidebar.
     if (sessionLoading) return null;
@@ -79,16 +83,18 @@ function BookingResults({ initialQuery, initialProduct }: { initialQuery: string
     // a colleague can be sent, and changing the console's brand rebuilds everything below it —
     // without the URL, choosing Flights and then AirangGo would quietly widen back to every
     // product, which is the confusion this filter exists to end.
-    const narrow = (next: BookingProduct) => {
+    const narrow = (next: BookingProduct, nextView: BookingView = view) => {
         setProduct(next);
+        setView(nextView);
         setPage(1);
         const params = new URLSearchParams();
         if (query) params.set('q', query);
         if (next !== 'all') params.set('product', next);
+        if (nextView !== 'all') params.set('view', nextView);
         const search = params.toString();
         router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
     };
-    const narrowed = product !== 'all';
+    const narrowed = product !== 'all' || view !== 'all';
 
     const refused = isError && error instanceof ApiError && (error.status === 401 || error.status === 403);
 
@@ -130,6 +136,18 @@ function BookingResults({ initialQuery, initialProduct }: { initialQuery: string
                             {PRODUCTS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                         </select>
                     </div>
+                    <div>
+                        <label htmlFor="view" className="mb-1.5 block text-sm font-semibold">Show</label>
+                        <select
+                            id="view"
+                            className="staff-field"
+                            value={view}
+                            onChange={e => narrow(product, e.target.value as BookingView)}
+                        >
+                            <option value="all">All bookings</option>
+                            <option value="attention">Needs attention</option>
+                        </select>
+                    </div>
                     <Button type="submit">Search</Button>
                     {(query || narrowed) && (
                         <Button
@@ -137,7 +155,7 @@ function BookingResults({ initialQuery, initialProduct }: { initialQuery: string
                             size="sm"
                             variant="ghost"
                             onClick={() => {
-                                setDraft(''); setQuery(''); setProduct('all'); setPage(1);
+                                setDraft(''); setQuery(''); setProduct('all'); setView('all'); setPage(1);
                                 router.replace(pathname, { scroll: false });   // and the link stops carrying a filter nobody chose
                             }}
                         >
@@ -163,8 +181,10 @@ function BookingResults({ initialQuery, initialProduct }: { initialQuery: string
                                     Saying "no bookings recorded yet" to someone who has just
                                     asked for one brand's flights is how a filter gets mistaken
                                     for a supplier that stopped reporting. */}
-                                {query
-                                    ? `Nothing matches ${query}${narrowed ? ' in this product' : ''}.`
+                                {view === 'attention' && !query
+                                    ? 'Nothing needs attention right now.'
+                                    : query
+                                    ? `Nothing matches ${query}${narrowed ? ' in this view' : ''}.`
                                     : narrowed
                                         ? 'No bookings under this product and brand. Widen either to see the rest.'
                                         : 'No bookings recorded yet.'}

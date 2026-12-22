@@ -3,12 +3,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { fetchBookings } from '@/features/bookings/api/bookings.api';
-import type { BookingProduct } from '@/features/bookings/types';
+import type { BookingProduct, BookingView } from '@/features/bookings/types';
 
 export const bookingKeys = {
     all:  ['bookings'] as const,
-    page: (page: number, q: string, product: BookingProduct) =>
-        [...bookingKeys.all, { page, q, product }] as const,
+    page: (page: number, q: string, product: BookingProduct, view: BookingView = 'all') =>
+        [...bookingKeys.all, { page, q, product, view }] as const,
 };
 
 /**
@@ -18,10 +18,10 @@ export const bookingKeys = {
  * the whole screen jumps — for data that is almost always already a page the reader just came
  * from. The old rows stay put and `isFetching` is what says a newer page is on its way.
  */
-export function useBookings(page: number, q: string, product: BookingProduct, enabled: boolean) {
+export function useBookings(page: number, q: string, product: BookingProduct, enabled: boolean, view: BookingView = 'all') {
     return useQuery({
-        queryKey:        bookingKeys.page(page, q, product),
-        queryFn:         () => fetchBookings(page, q, product),
+        queryKey:        bookingKeys.page(page, q, product, view),
+        queryFn:         () => fetchBookings(page, q, product, view),
         staleTime:       60_000,
         placeholderData: keepPreviousData,
         enabled,
