@@ -43,6 +43,8 @@ export interface AdminBooking {
     summary?: string;
     /** The booker's name — the hotel holder, or the flight's first-submitted passenger. Absent when the row has none to give. */
     customerName?: string;
+    /** Why this booking needs a person (a stuck ticket, a failed refund), or null when it does not. */
+    attention?: string | null;
 }
 
 /** The endpoint answers with the page itself, not a `{ success, data }` envelope. */
