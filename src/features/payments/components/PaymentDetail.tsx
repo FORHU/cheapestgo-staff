@@ -7,7 +7,9 @@ import { useState } from 'react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { ApiError } from '@/shared/lib/http';
+import { ApiError, http } from '@/shared/lib/http';
+import { env } from '@/shared/lib/env';
+import { useMutation } from '@tanstack/react-query';
 import { cn } from '@/shared/lib/utils';
 import { useEvidence, usePaymentSources } from '@/features/payments/hooks/queries';
 import type { Provenance } from '@/features/payments/types';
@@ -135,6 +137,7 @@ export function PaymentDetail({ id, onClose }: { id: string; onClose: () => void
                     )}
                 </div>
 
+                {asked && evidence.isSuccess && <EvidenceExport id={id} />}
                 {asked && evidence.isPending && (
                     <div className="space-y-2">
                         {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}
@@ -225,5 +228,26 @@ export function PaymentDetail({ id, onClose }: { id: string; onClose: () => void
                 )}
             </div>
         </section>
+    );
+}
+
+/**
+ * Save the evidence as a PDF for a dispute response. The file is stored by the API and the
+ * export is recorded against the account that made it.
+ */
+function EvidenceExport({ id }: { id: string }) {
+    const exportPack = useMutation({
+        mutationFn: () => http.post<{ path: string; sizeBytes: number }>(`/admin/payments/${encodeURIComponent(id)}/evidence/export`),
+    });
+    return (
+        <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" variant="outline" disabled={exportPack.isPending} onClick={() => exportPack.mutate()}>
+                {exportPack.isPending ? 'Preparing PDF…' : 'Export evidence as PDF'}
+            </Button>
+            {exportPack.isSuccess && <a className="text-sm text-primary underline" href={env.NEXT_PUBLIC_API_URL + exportPack.data.path}
+                target="_blank" rel="noopener noreferrer">Download the evidence PDF</a>}
+            {exportPack.isError && <p role="alert" className="text-sm text-destructive">
+                {exportPack.error instanceof ApiError ? exportPack.error.message : 'The PDF could not be prepared.'}</p>}
+        </div>
     );
 }

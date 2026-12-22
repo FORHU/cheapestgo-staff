@@ -10,6 +10,7 @@ import { Thread } from '@/features/support/components/Thread';
 import { useInbox } from '@/features/support/hooks/queries';
 import { Button } from '@/shared/components/ui/button';
 import { useSession } from '@/shared/auth/useSession';
+import { SupportHoursEditor } from '@/features/support/components/DeskControls';
 
 const filters = [
     { id: 'unassigned', label: 'Waiting', icon: Inbox, description: 'Unassigned conversations, highest priority first.' },
@@ -54,6 +55,10 @@ function Desk({ mayReply }: { mayReply: boolean }) {
                 <Button size="sm" variant="outline" onClick={() => queue.refetch()} disabled={queue.isFetching}>
                     <RefreshCw className={queue.isFetching ? 'animate-spin' : ''} />Refresh queue
                 </Button>
+                {mayReply && <details className="basis-full rounded-lg border px-4 py-3">
+                    <summary className="cursor-pointer text-sm font-semibold">Support hours</summary>
+                    <div className="mt-3"><SupportHoursEditor /></div>
+                </details>}
             </header>
             <div className={`surface flex min-h-0 flex-1 flex-col ${id ? 'md:grid md:grid-cols-[minmax(16rem,32%)_minmax(0,1fr)]' : ''}`}>
                 <section aria-label="Conversation queue" className={`min-h-0 min-w-0 flex-1 flex-col ${id ? 'hidden md:flex md:border-r' : 'flex'}`}>
