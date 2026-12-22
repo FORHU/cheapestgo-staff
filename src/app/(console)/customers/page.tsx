@@ -7,15 +7,15 @@ import { ApiError } from '@/shared/lib/http';
 import { Button } from '@/shared/components/ui/button';
 import { useCustomers } from '@/features/customers/hooks/queries';
 import { CustomersTable, CustomersTableSkeleton } from '@/features/customers/components/CustomersTable';
+import { CustomerProfile } from '@/features/customers/components/CustomerProfile';
 import type { CustomerStatus, CustomerView } from '@/features/customers/types';
 
 /**
  * Accounts, and what they have booked (#116 / Task 4).
  *
- * Read-only. `POST /admin/customers` does accept `ban`, `unban` and `hard_delete`, but none of
- * them is wired here: suspending or deleting a customer is an action with consequences for a
- * real person, and it belongs behind its own ticket and its own confirmation, not beside a
- * listing somebody is reading.
+ * A name opens the customer's profile, where suspending and reactivating live behind their own
+ * confirmation rather than beside a listing somebody is reading. Deleting an account is not
+ * offered here at all: it cannot be undone and needs a retention policy first.
  *
  * Narrowing happens on the client because `GET /admin/customers` accepts no parameters at all.
  * That is sound here and would not be on Bookings: this screen holds every row the endpoint
@@ -48,6 +48,7 @@ export default function CustomersPage() {
     const [status, setStatus] = useState<CustomerStatus | ''>('');
     const [sort, setSort] = useState<CustomerView['sort']>('joined');
     const [page, setPage] = useState(1);
+    const [opened, setOpened] = useState<string | null>(null);
 
     const { data, isPending, isError, error } = useCustomers(can('users.view'));
 
@@ -168,7 +169,7 @@ export default function CustomersPage() {
                         </p>
                     ) : (
                         <>
-                            <CustomersTable rows={rows} />
+                            <CustomersTable rows={rows} onOpen={setOpened} />
 
                             <footer className="flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
                                 <span>
@@ -202,6 +203,7 @@ export default function CustomersPage() {
                     )}
                 </section>
             )}
+            {opened && <CustomerProfile customerId={opened} onClose={() => setOpened(null)} />}
         </div>
     );
 }

@@ -9,17 +9,17 @@ import { useDeals } from '@/features/deals/hooks/queries';
 import {
     DealsTableSkeleton, FlightDealsTable, HotelDealsTable, VouchersTable,
 } from '@/features/deals/components/DealsTables';
+import { NewVoucherForm } from '@/features/deals/components/VoucherControls';
 import { DEALS_PAGE_SIZE } from '@/features/deals/types';
 import type { DealsTab, FlightDeal, HotelDeal, Voucher } from '@/features/deals/types';
 
 /**
  * Curated offers the landing pages read (#116 / Task 9).
  *
- * **Read-only, and deliberately so.** `POST /admin/deals` exists but only for vouchers, and
- * only as create, toggle and hard-delete — the delete has no guard for a voucher already
- * redeemed, and `voucher_usage` references it. Flight and hotel deals have no write path in the
- * API at all. A page that offered controls for one tab and not the others would misrepresent
- * which of these a person can actually change, so it offers none.
+ * Promo codes can be created, switched on and off, and deleted while unused, by anyone holding
+ * `content.manage`, through the validated `/admin/vouchers` routes. A redeemed code cannot be
+ * deleted, because its usage rows record what travellers were charged. Flight and hotel deals
+ * are written by sync jobs and stay read-only.
  */
 const TABS: { id: DealsTab; label: string; writable: boolean }[] = [
     { id: 'vouchers', label: 'Vouchers', writable: true },
@@ -112,6 +112,8 @@ export default function DealsPage() {
                 </p>
             )}
 
+            {tab === 'vouchers' && can('content.manage') && <NewVoucherForm />}
+
             <form onSubmit={submitSearch} className="filter-bar">
                 <div className="flex flex-col gap-1">
                     <label htmlFor="q" className="text-xs text-muted-foreground">Search</label>
@@ -160,7 +162,7 @@ export default function DealsPage() {
                             {/* One cast per tab, and it is the tab that makes it sound: the route
                                 returns whichever table `tab` named, and the rows carry no
                                 discriminator field for TypeScript to narrow on. */}
-                            {tab === 'vouchers' && <VouchersTable rows={rows as Voucher[]} />}
+                            {tab === 'vouchers' && <VouchersTable rows={rows as Voucher[]} manage={can('content.manage')} />}
                             {tab === 'flight_deals' && <FlightDealsTable rows={rows as FlightDeal[]} />}
                             {tab === 'hotel_deals' && <HotelDealsTable rows={rows as HotelDeal[]} />}
 

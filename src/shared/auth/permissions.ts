@@ -25,6 +25,8 @@ export const PERMISSIONS = [
     'support.conversations.escalate', 'support.escalations.receive',
     'staff.view', 'staff.invite', 'staff.manage', 'staff.permissions.manage',
     'audit_logs.view', 'reports.view', 'system_settings.manage',
+    // The catalogue the storefront sells from (deals, promo codes, destinations), as api-v2 names it.
+    'content.view', 'content.manage',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
