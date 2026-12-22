@@ -1,10 +1,10 @@
-import { DestinationActions } from './DestinationActions';
 'use client';
 
 import { useState } from 'react';
 
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import type { Destination } from '@/features/destinations/types';
+import { DestinationActions } from './DestinationActions';
 
 function day(value: string | null) {
     if (!value) return '—';
