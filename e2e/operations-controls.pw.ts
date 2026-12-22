@@ -76,7 +76,7 @@ test('saves support hours for the whole week', async ({ page, baseURL }) => {
         } } } } });
     });
     await page.goto('/support');
-    await page.getByText('Support hours').click();
+    await page.getByText('Support hours', { exact: true }).click();
     await page.getByRole('checkbox', { name: 'Saturday' }).check();
     await page.getByLabel('Saturday closes').fill('13:00');
     await page.getByRole('button', { name: 'Save hours' }).click();

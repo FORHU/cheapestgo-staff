@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCheck, Inbox, RefreshCw, UserRound, UsersRound } from 'lucide-react';
 
 import { InboxList, inboxHref } from '@/features/support/components/InboxList';
@@ -31,6 +31,7 @@ export default function SupportPage() {
 
 function Desk({ mayReply }: { mayReply: boolean }) {
     const params = useSearchParams();
+    const [hoursOpen, setHoursOpen] = useState(false);
     const available = filters.filter(f => mayReply || f.id !== 'mine');
     const current = available.find(f => f.id === params.get('filter')) ?? filters[0];
     const id = params.get('conversation');
@@ -55,9 +56,9 @@ function Desk({ mayReply }: { mayReply: boolean }) {
                 <Button size="sm" variant="outline" onClick={() => queue.refetch()} disabled={queue.isFetching}>
                     <RefreshCw className={queue.isFetching ? 'animate-spin' : ''} />Refresh queue
                 </Button>
-                {mayReply && <details className="basis-full rounded-lg border px-4 py-3">
+                {mayReply && <details className="basis-full rounded-lg border px-4 py-3" onToggle={e => setHoursOpen(e.currentTarget.open)}>
                     <summary className="cursor-pointer text-sm font-semibold">Support hours</summary>
-                    <div className="mt-3"><SupportHoursEditor /></div>
+                    {hoursOpen && <div className="mt-3"><SupportHoursEditor /></div>}
                 </details>}
             </header>
             <div className={`surface flex min-h-0 flex-1 flex-col ${id ? 'md:grid md:grid-cols-[minmax(16rem,32%)_minmax(0,1fr)]' : ''}`}>
