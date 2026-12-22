@@ -41,6 +41,7 @@ export const NAV: SectionGroup[] = [
             { slug: '',          label: 'Dashboard', needs: 'dashboard.view', blurb: 'Where the day stands.', built: true },
             { slug: 'analytics', label: 'Analytics', needs: 'reports.view',   blurb: 'Booking, supplier, refund and support performance.', built: true },
             { slug: 'revenue',   label: 'Revenue',   needs: 'reports.view',   blurb: 'What was earned, by product and by brand.', built: true },
+            { slug: 'finance',   label: 'Finance',   needs: 'payments.view',  blurb: 'Stripe balance, payouts, disputes and exchange rates.', built: true },
         ],
     },
     {
@@ -110,6 +111,7 @@ export const NAV: SectionGroup[] = [
             { slug: 'audit',         label: 'Audit log',      needs: 'audit_logs.view',        blurb: 'Who did what, including the attempts that were refused.', built: true },
             { slug: 'mobile',        label: 'Mobile',         needs: 'system_settings.manage', blurb: 'Release state and what each build shipped with.', built: true },
             { slug: 'communication', label: 'Communication',  needs: 'system_settings.manage', blurb: 'Email and notification templates.', built: true },
+            { slug: 'partner-sign-ins', label: 'Partner sign-ins', needs: 'system_settings.manage', adminOnly: true, blurb: 'Apps and partner accounts that sign travellers in.', built: true },
             { slug: 'crons',         label: 'Scheduled work', needs: 'system_settings.manage', blurb: 'What runs, when it last ran, and what it said.', built: true },
             { slug: 'settings',      label: 'Settings',       needs: 'system_settings.manage', blurb: 'Branding and configuration, per brand.', built: true },
         ],
