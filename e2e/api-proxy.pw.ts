@@ -46,8 +46,15 @@ test('reads live requests from both v2 APIs while keeping shared bookings on the
         await page.route(url => url.pathname.startsWith('/api/v2/'), async route => {
             const url = new URL(route.request().url());
             const upstream = 'http://127.0.0.1:31219' + url.pathname.replace('/api/v2/', '/upstream/') + url.search;
-            const response = await route.fetch({ url: upstream });
-            await route.fulfill({ response });
+            try {
+                const response = await route.fetch({ url: upstream });
+                await route.fulfill({ response });
+            } catch (error) {
+                // Playwright disposes a fetched response when the page navigates. A background
+                // request still in flight when the test moves to the next page has nobody waiting
+                // for it, so only that case is ignored; the assertions still need every answer.
+                if (!/disposed|has been closed/.test(String(error))) throw error;
+            }
         });
         await page.context().addCookies([{ name: 'access_token', value: 'fixture', url: baseURL! }]);
         await page.goto('/monitoring/apis');
@@ -69,6 +76,7 @@ test('reads live requests from both v2 APIs while keeping shared bookings on the
         await expect.poll(() => received.includes('CheapestGo /upstream/admin/bookings')).toBe(true);
         expect(received).not.toContain('AirangGo /upstream/admin/bookings');
     } finally {
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
         for (const server of sources) { server.closeAllConnections(); server.close(); }
     }
 });
